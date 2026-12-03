@@ -353,15 +353,19 @@ function NoteView({
       blocks.length === 0 ? [{ screen: resolvePropertiesHost(resolved.properties, 'screen'), print: resolvePropertiesHost(resolved.properties, 'print') }] : [];
     return { scope: { kind: 'note', properties, blocks, printing: resolved.printing }, placed: [...blocks, ...host] };
   }, [outline, properties, resolved.properties, resolved.printing]);
-  // A run marks the figures, tables and attachments a list leads to, and only those: a note with no
-  // such list draws its images, tables and files exactly as before (#175).
+  // A run marks the figures, tables, listings, equations and attachments a list leads to, and only
+  // those: a note with no such list draws its items exactly as before (#175, #184). Which images are
+  // figures it is told whatever lists them, since a figure's caption is drawn either way.
   const marked = contentsScope.scope.kind === 'note' ? contentsScope.scope.listed : null;
-  const any = (kind: 'figures' | 'tables' | 'attachments') => Boolean(marked && (marked[kind].screen || marked[kind].print));
+  const any = (kind: 'figures' | 'tables' | 'listings' | 'equations' | 'attachments') => Boolean(marked && (marked[kind].screen || marked[kind].print));
   const markedOf = (index: number) => {
     const plan = items.runs[index];
     return {
+      ...(plan ? { figureKinds: plan.figures.map((number) => number !== null) } : {}),
       ...(plan && any('figures') ? { figures: plan.figures } : {}),
       ...(plan && any('tables') ? { tables: plan.tables } : {}),
+      ...(plan && any('listings') ? { listings: plan.listings } : {}),
+      ...(plan && any('equations') ? { equations: plan.equations } : {}),
       ...(plan && any('attachments') ? { attachments: plan.attachments } : {}),
     };
   };

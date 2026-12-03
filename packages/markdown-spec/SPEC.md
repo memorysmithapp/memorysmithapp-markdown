@@ -45,7 +45,7 @@ An implementation MUST state which roles it claims. An implementation that claim
 
 ## 2. Reference sources
 
-Every form this specification declares was taken from somewhere, and the places it was taken from are named once here and cited again on each form that came from them. One form was taken from nowhere, because no source has it, and this specification is its source: the row for it says so, and §4.1 states it as what it is, an extension of GFM's delimiter row.
+Every form this specification declares was taken from somewhere, and the places it was taken from are named once here and cited again on each form that came from them. Three forms were taken from nowhere, because no source has them, and this specification is their source: the row for them says so. §4.1 states the first as what it is, an extension of GFM's delimiter row; §7.17 states the other two, the `Figure:` and `Equation:` captions, as what they are, Pandoc's `Table:` form carried over to kinds no source captions that way.
 
 | Source | What it established | Declared in |
 |---|---|---|
@@ -55,8 +55,9 @@ Every form this specification declares was taken from somewhere, and the places 
 | [MemorySmith's search](https://github.com/memorysmithapp/memorysmithapp/blob/main/memorysmith-backend/services/discovery/src/domain/SearchQuery.ts) | The query language: terms, phrases, negation, `OR`, groups, fields and the intervals over a date | §6 |
 | [MyST Markdown](https://mystmd.org/guide/syntax-overview#directives) | The directive: a colon fence, `:::{name}`, that holds blocks, with its options in a `---` block at its start | §7.16 |
 | [Pandoc](https://pandoc.org/MANUAL.html#extension-table_captions) | The caption of a table: a paragraph that starts with `Table:` beside it | §7.17 |
+| [pandoc-crossref](https://lierdakil.github.io/pandoc-crossref/#code-block-labels) | The caption of a code block: a paragraph that starts with `Listing:` beside it, which its `codeBlockCaptions` reads | §7.17 |
 | [Docutils](https://docutils.sourceforge.io/docs/ref/rst/directives.html#table-of-contents) | The `contents` directive, which MyST inherits: a table of contents that lists the headings of the document it is written in, to a `depth` | §7.17 |
-| This specification | The justified column of a table, `;---;` in the delimiter row | §4.1 |
+| This specification | The justified column of a table, `;---;` in the delimiter row; the caption of a figure, `Figure:`, and of an equation, `Equation:` | §4.1, §7.17 |
 
 Obsidian is a source and not an authority. It publishes documentation rather than a versioned specification, so it carries no version above, and where it and this document differ **this document governs** — the opposite of the precedence CommonMark and GFM hold in §2.1. This specification is not *Obsidian compatible* and does not undertake to follow it; Obsidian is where a form was established and where its established meaning can be checked.
 
@@ -216,7 +217,7 @@ select 1;
 ```
 ````
 
-The word after the opening fence is the **info string**, and by convention it names the language. `mermaid`, `table`, `contents` and `properties` are the info strings this specification attaches a rule to (§7.2, §7.15, §7.17, §7.18). A tilde fence may carry backticks in its info string; a backtick fence may not.
+The word after the opening fence is the **info string**, and by convention it names the language. `mermaid`, `table`, `contents` and `properties` are the info strings this specification attaches a rule to (§7.2, §7.15, §7.17, §7.18). Every other code block, fenced or indented, is a **listing**, which a contents numbers and lists, and which a `Listing:` paragraph after it captions (§7.17). A tilde fence may carry backticks in its info string; a backtick fence may not.
 
 Because a fence closes only on the same character at the same length or longer, **a fence nests**: an outer fence uses more characters than any fence inside it, or a different character. That is the only way to write a code block holding a code block, which is what documenting this specification requires — and it is how the examples in this document are written.
 
@@ -739,7 +740,7 @@ A **Reader** renders a note for a person. Everything in this section is display:
 
 Every form here is built out of the blocks and inlines of §3 and §4, and stays legible as ordinary Markdown in an editor that does not know the convention: a callout is a block quote, a diagram, a table block, a contents block and a properties block are fenced blocks, an embed is an image whose target happens to be a note, and a style block is its content between two lines of colons. That is deliberate. A note is a plain file first, and a specification that made its files unreadable elsewhere would have taken more than it gave.
 
-Callouts, marked text, comments, block identifiers, footnotes and a block that draws what a query returns were established by Obsidian, math and diagrams by the wider convention both it and GitHub follow, the directive a style block is written as by MyST, the contents a note declares by Docutils, and the caption of a table by Pandoc (§2). None of them is invented here; what is specified is the effect each one has. §7.9 is the one place the specification narrows a source rather than following it, and it says why.
+Callouts, marked text, comments, block identifiers, footnotes and a block that draws what a query returns were established by Obsidian, math and diagrams by the wider convention both it and GitHub follow, the directive a style block is written as by MyST, the contents a note declares by Docutils, the caption of a table by Pandoc and that of a code block by pandoc-crossref (§2). None of them is invented here but the captions of a figure and of an equation, which carry Pandoc's `Table:` form over to kinds no source captions that way, and §2 says so; what is specified is the effect each one has. §7.9 is the one place the specification narrows a source rather than following it, and it says why.
 
 ### 7.1 Callouts
 
@@ -763,6 +764,8 @@ A `[!type]` inside a code fence is not a callout. A conforming Reader therefore 
 A fenced code block whose info string is `mermaid` is a diagram. A Reader SHOULD render it. A Reader that cannot MUST fall back to showing the source as a code block, never to hiding it.
 
 A diagram **is** a fenced code block, so §5.6 applies to everything inside it: nothing in a diagram produces an edge, whatever it looks like. A Reader MAY draw a node as a link to a note — the diagram languages have their own way of asking for that — and such a link is navigation and never an edge. It appears in no graph and generates no backlink. An author who wants the connection in the graph writes the wikilink in the body as well.
+
+**A diagram is a figure** (§7.17): it is numbered among the note's figures, in order with its images, and a `Figure:` paragraph after it captions it. It stays one where a Reader falls back to its source.
 
 The diagram language itself is not restated here. `mermaid` is an info string this specification attaches a rendering rule to, not a grammar it specifies; its own documentation governs, the way §2.1 hands parsing detail back to a source.
 
@@ -825,6 +828,11 @@ reported the way a pending link is (§5.5) and MUST NOT be an error.
 
 `$inline$` and `$$block$$` are mathematics. A Reader SHOULD render them, and one that cannot
 MUST show the source rather than hide it.
+
+A **display equation** is the block form: a line holding `$$`, the formula, and a line holding
+`$$` that closes it. It is numbered among the note's equations, and an `Equation:` paragraph
+after it captions it (§7.17). `$$x$$` written within a line is inline mathematics, alone in its
+paragraph or not, and never an equation.
 
 A `$` that is not opening or closing a formula MUST NOT become one. A Reader MUST NOT treat
 `$` as an **opening** delimiter when it is followed by whitespace, nor when it is
@@ -1072,7 +1080,7 @@ Keys and values are compared with case folded. **What wins**, nearest first: a c
 
 ### 7.17 Contents blocks
 
-A note can declare its table of contents: a list of its headings, nested by level, that leads to each of them, and lists of its figures, its tables and its attachments.
+A note can declare its table of contents: a list of its headings, nested by level, that leads to each of them, and lists of its figures, its tables, its listings, its equations and its attachments.
 
 ````markdown
 ```contents
@@ -1090,13 +1098,33 @@ print:
 
 **What it lists** is the note's outline (§3.3): its headings at the top level, the ones a style block holds included (§7.16). An entry is its heading as drawn — its inline marks kept, a link drawn as its text, a footnote reference left out — and it leads to the heading's slug (§3.3). The groups are drawn in the order they are written. **A list with no entry is not drawn**, its title included, and a contents none of whose lists has an entry draws nothing in that medium, as `none` does.
 
-**Figures, tables and attachments.** Each entry takes the first of these that exists: its title, then the description the notebook keeps for the file, then the file's name. No notation is added to give one: an author, or an assistant, writes the title the notation already has.
+**Figures, tables, listings, equations and attachments.** Each kind but the attachments is one sequence, every item numbered in it in the order the items appear, wherever an item stands — in a callout or a list item as at the top level. An entry is the item's caption, then, for a figure or a table, the title the notation already has, then, for a kept file, the description the notebook keeps for it, then its name; an item none of these names is listed by its number alone. No notation is added to give an entry beyond the captions: an author, or an assistant, writes what the notation already has.
 
-- **A figure** is an image alone in its paragraph, in either form, `![alt](x "title")` or `![[photo.jpg]]`: a remote image, or a kept file whose media type is an image's — which its media type decides and never its name (§5.8). An image inside a line of text is not a figure. Its title is the one after its destination; the alt text describes the image for whoever cannot see it and is never its entry. Figures are numbered in the order they appear.
-- **A table** is a Markdown table, or a `table` block where a Reader draws one (§7.15), in one sequence, the one a printed note numbers its appendices in. A block's entry is its `title`, else the table it names. A Markdown table's is its **caption**, a paragraph right after it, separated from it by a blank line, that starts with `Table:`, compared with case folded, as Pandoc writes one (§2); without the blank line GFM reads that line as one more row. With no caption the entry is the table's number alone.
+- **A figure** is an image alone in its paragraph, in either form, `![alt](x "title")` or `![[photo.jpg]]`: a remote image, or a kept file whose media type is an image's — which its media type decides and never its name (§5.8). An image inside a line of text is not a figure. Its title is the one after its destination; the alt text describes the image for whoever cannot see it and is never its entry. **A diagram is a figure too** (§7.2), in the same sequence as the images, and its entry is its caption or its number alone.
+- **A table** is a Markdown table, or a `table` block where a Reader draws one (§7.15), in one sequence, the one a printed note numbers its appendices in. A block's entry is its `title`, else the table it names; a Markdown table's is its caption, else its number alone.
+- **A listing** is a code block, fenced or indented, whose info string is not one this specification attaches a rule to: `mermaid`, `table`, `contents` and `properties` are never listings (§3.7).
+- **An equation** is a display equation, the `$$` block of §7.8. `$$x$$` within a line is never one.
 - **An attachment** is a file the note embeds, `![[file]]`, or names in an image whose destination names no host (§5.8), listed once, at its first reference, in the order they appear. A link never names an attachment (§5.8), so it adds none.
 
-**The line under a figure or a table.** A Reader that draws a list of figures draws under each figure its number, *Figure 1* in the reader's words, and its entry; a list of tables does the same under each table. It is drawn only in a medium where the note draws that list, so a note with no such list draws its images and tables as it did. **A caption is drawn as a caption whether or not anything lists it**: under its table, without its keyword, with the table's number before it where the tables are listed — it is text the author wrote and a reader reads anyway. Nothing of this is written into the note.
+**Captions.** A caption is the paragraph right after its item, separated from it by a blank line, whose text starts with the keyword of the item's kind, compared with case folded: `Figure:`, `Table:`, `Listing:` or `Equation:`. It stays legible in any reader, and a code block's language needs no comment syntax for it.
+
+````markdown
+```sql
+select 1;
+```
+
+Listing: Balance query
+
+$$
+E = mc^2
+$$
+
+Equation: Mass–energy equivalence
+````
+
+`Table:` is Pandoc's and `Listing:` pandoc-crossref's, which reads it in a paragraph next to a code block; this specification reads every caption after its item only. `Figure:` and `Equation:` carry the same form over to kinds no source captions that way (§2). **The blank line is part of the form.** Without it, after a table GFM reads the line as one more row; after an image the line joins the image's paragraph, so the image is no longer alone in it and no longer a figure; after a fence or a closing `$$` the paragraph is text. **A keyword of another kind captions nothing**: `Listing:` after a diagram, `Table:` after a code block, `Equation:` after a table are paragraphs like any other. A caption holds inlines, and a link in one is an edge as in any paragraph (§5); it carries nothing beyond them.
+
+**The line under an item.** A Reader that draws a list of a kind draws under each item of that kind its number, *Figure 1*, *Table 1*, *Listing 1* or *Equation 1* in the reader's words, and its entry. It is drawn only in a medium where the note draws that list, so a note with no such list draws its items as it did. **A caption is drawn as a caption whether or not anything lists it**: under its item, without its keyword, with the item's number before it where its kind is listed — it is text the author wrote and a reader reads anyway. Nothing of this is written into the note.
 
 **The settings are YAML's shape.** A key alone on its line opens a group; the `key: value` lines indented below it belong to it, each at the indent of the first. Keys and values are compared with case folded; a key with an empty value is absent.
 
@@ -1105,7 +1133,7 @@ print:
 | The root, or a medium | `headings` | A group: the list of the headings | The headings, when nothing names a list |
 | Under `headings` | `title` | Text | The Reader's word for the list |
 | Under `headings` | `depth` | `1` to `6`: the levels listed, counted from the highest level the outline has | `3` |
-| The root, or a medium | `figures`, `tables`, `attachments` | A group: the list of that kind, which takes `title` | — |
+| The root, or a medium | `figures`, `tables`, `listings`, `equations`, `attachments` | A group: the list of that kind, which takes `title` | — |
 | The root, or a medium | `place` | `start`, `end` | Where the block is written |
 | The root | `screen`, `print` | A group of lists and `place` for that medium alone, or `none` | The root's |
 
@@ -1115,7 +1143,7 @@ print:
 
 **On paper** an entry carries the page its heading lands on, where the Reader lays out pages; on a screen it carries none.
 
-**Inside an embed** (§7.3) a contents block draws nothing: an embed draws another note's content, and the apparatus that leads a reader through a note is the open note's alone. The headings, figures, tables and attachments of an embed never enter the contents of the note that embeds it, and carry no number.
+**Inside an embed** (§7.3) a contents block draws nothing: an embed draws another note's content, and the apparatus that leads a reader through a note is the open note's alone. The headings, figures, tables, listings, equations and attachments of an embed never enter the contents of the note that embeds it, and carry no number; a caption there is drawn as a caption, with no number before it.
 
 **A key or a value the block cannot take sets nothing**, and the rest is read: a line that is not `key: value`, a key its place does not take, a line indented under no group or at another indent than its siblings, a key written twice — the first counts — and `screen` or `print` anywhere but the root are `contents-key-unknown`; a value its key cannot read, and a group written with a value, are `contents-value-invalid` (§7.13). A block never closed is the fence of §3.7, `fence-unclosed`.
 
@@ -1271,7 +1299,7 @@ Every form this document declares, in one table. The last column is the section 
 | Date value | `key: 2026-09-03` | A `date` attribute, queried by prefix and interval | 6.3, 6.7, 6.8 |
 | Reserved keys | `name`, `aliases`, `tags` | The name of the note, spellings that catch a target no name matched, subjects | 6.4 |
 | Callout | `> [!warning] Title` | Drawn as a callout, not as a quotation | 7.1 |
-| Mermaid diagram | ` ```mermaid ` | Drawn as a diagram, or shown as source; opaque to the link reader | 7.2 |
+| Mermaid diagram | ` ```mermaid ` | Drawn as a diagram, or shown as source; opaque to the link reader; a figure | 7.2, 7.17 |
 | Marked text | `==highlight==` | Nothing beyond emphasis | 7.5 |
 | Comment | `%%comment%%` | Off the page, kept in the bytes | 7.6 |
 | Block identifier | `^article-75` | Names a block; not rendered | 7.7 |
@@ -1283,6 +1311,9 @@ Every form this document declares, in one table. The last column is the section 
 | Heading slug | `[text](#section)` | Leads to the heading of that slug in the same note; never an edge | 3.3 |
 | Properties block | ` ```properties ` | Draws the note's properties as it says: which keys, its title, folded or open, where, per medium; nothing inside an embed; changes nothing an Indexer reads | 7.18 |
 | Table caption | `Table: …` in the paragraph after a table | The table's caption, drawn without its keyword; names the table in a contents and on its appendix | 7.17 |
+| Figure caption | `Figure: …` in the paragraph after an image alone in its paragraph or a diagram | The figure's caption, drawn without its keyword; names the figure in a contents, before its title | 7.17 |
+| Listing caption | `Listing: …` in the paragraph after a code block | The listing's caption, drawn without its keyword; names the listing in a contents | 7.17 |
+| Equation caption | `Equation: …` in the paragraph after a `$$` block | The equation's caption, drawn without its keyword; names the equation in a contents | 7.17 |
 | Query | `status:pending -draft amount:>=100` | One language for a search and for the filter of a table block | 6.9 |
 | Parameter reference | `{{name}}` | Drawn as a parameter until a notebook is created from the model; a wikilink to one is no edge and not pending; a value writing one is not indexed | 7.14, 5.2, 6.3 |
 | External link | `[text](https://…)` | Renders as a link; never an edge | 5.2 |

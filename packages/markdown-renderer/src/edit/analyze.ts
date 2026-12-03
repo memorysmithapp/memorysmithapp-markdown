@@ -23,7 +23,7 @@ import type { NoteStyle } from '../note-style.js';
 import { CALLOUT_MARKER } from '../remark-callouts.js';
 import { breaksDollarRule } from '../remark-ring.js';
 import { hasParameterReference, parameterReferences } from '../parameters.js';
-import { CAPTION } from '../outline.js';
+import { CAPTION, CAPTIONS } from '../outline.js';
 
 /** A range of the text: `from` included, `to` excluded. */
 export interface Span {
@@ -94,6 +94,19 @@ export type Construct =
       readonly to: number;
       /** The `Table: …` paragraph that captions it, after a blank line (§7.17, #182), or `null`. */
       readonly caption: Span | null;
+    }
+  | {
+      /**
+       * A diagram, a listing, a display equation or an image alone in its paragraph at the top level
+       * of the note, and the paragraph that captions it after a blank line (§7.17, #184). Its span is
+       * the item's; `embed` names the kept file an embed shows, a figure only if it is an image.
+       */
+      readonly kind: 'captioned';
+      readonly from: number;
+      readonly to: number;
+      readonly item: 'figure' | 'listing' | 'equation';
+      readonly caption: Span | null;
+      readonly embed: string | null;
     }
   | {
       readonly kind: 'listMarker';
@@ -241,6 +254,18 @@ export function analyze(text: string): Analysis {
   }
   const inWikilink = (span: Span): boolean => wikilinks.some((link) => span.from < link.to && span.to > link.from);
 
+  /** The paragraph after a top-level item that captions it, after a blank line, or `null` (#184). */
+  const captionOf = (node: MdNode, parent: MdNode | null, item: 'figure' | 'listing' | 'equation', span: Span): Span | null => {
+    const next = parent?.children?.[parent.children.indexOf(node) + 1];
+    const first = next?.type === 'paragraph' ? next.children?.[0] : undefined;
+    const at = next && offsets(next);
+    if (!at || first?.type !== 'text' || !CAPTIONS[item].test(first.value ?? '')) return null;
+    return /\n[ \t]*\n/.test(text.slice(span.to, at.from)) ? at : null;
+  };
+  const captioned = (node: MdNode, parent: MdNode | null, item: 'figure' | 'listing' | 'equation', span: Span, embed: string | null = null): void => {
+    if (parent?.type === 'root') found.push({ kind: 'captioned', ...span, item, caption: captionOf(node, parent, item, span), embed });
+  };
+
   const visit = (node: MdNode, inCallout: boolean, parent: MdNode | null): void => {
     const span = offsets(node);
     const children = node.children ?? [];
@@ -320,6 +345,7 @@ export function analyze(text: string): Analysis {
           break;
         case 'math':
           found.push({ kind: 'mathBlock', ...span, tex: node.value ?? '' });
+          captioned(node, parent, 'equation', span);
           break;
         case 'code': {
           const lines = text.slice(span.from, span.to).split('\n');
@@ -335,6 +361,9 @@ export function analyze(text: string): Analysis {
             close: closes ? { from: span.to - tail.length, to: span.to } : null,
             code: node.value ?? '',
           });
+          // A diagram is a figure, and a block with no rule of its own a listing (§3.7, §7.2, #184).
+          if (node.lang === 'mermaid') captioned(node, parent, 'figure', span);
+          else if (!['table', 'contents', 'properties'].includes(node.lang ?? '')) captioned(node, parent, 'listing', span);
           return;
         }
         case 'blockquote': {
@@ -395,8 +424,12 @@ export function analyze(text: string): Analysis {
           // An embed of a parameter transcludes nothing (§7.14): it is drawn as a wikilink is.
           if (embed && !hasParameterReference(embed[1]!) && !raw.includes('\n') && !inCallout && span.from === text.lastIndexOf('\n', span.from - 1) + 1) {
             found.push({ kind: 'embed', ...span, target: embed[1]!.trim(), anchor: embed[2]?.trim() ?? null });
+            if (!embed[2]) captioned(node, parent, 'figure', span, embed[1]!.trim());
             return;
           }
+          // An image alone in its paragraph is a figure (§7.17, #184).
+          const meaningful = children.filter((child) => !(child.type === 'text' && (child.value ?? '').trim() === ''));
+          if (meaningful.length === 1 && meaningful[0]!.type === 'image') captioned(node, parent, 'figure', span);
           // Marked text and a block identifier are characters to the parser, found here on the
           // paragraph's own lines and never inside code.
           for (const match of raw.matchAll(HIGHLIGHT)) {

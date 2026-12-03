@@ -295,6 +295,17 @@ describe('the figures, tables and attachments of a contents (#175)', () => {
     expect(printed).not.toContain('<p class="table-caption">');
   });
 
+  it('draws under a table block its number and its title, else its table, where the tables are listed (#186)', () => {
+    const queryTable = async () => ({ schema: { name: 'despesas', columns: [{ name: 'a', kind: 'text' as const }] }, rows: [], count: 0, total: null, readAt: '2026-11-22' });
+    const blocks = '```table\ntable: despesas\ntitle: Despesas pendentes\n```\n\n```table\ntable: receitas\n```\n';
+    const page = html(`${LISTS}${blocks}`, { queryTable });
+    expect(page).toContain('<p class="table-caption"><span><span class="caption-number">Table 1</span> Despesas pendentes</span></p>');
+    expect(page).toContain('<p class="table-caption"><span><span class="caption-number">Table 2</span> receitas</span></p>');
+    const printOnly = html(`\`\`\`contents\nprint:\n  tables:\n\`\`\`\n\n${blocks}`, { queryTable });
+    expect(printOnly).toContain('<p class="table-caption" data-media="print"><span data-media="print"><span class="caption-number">Table 1</span> Despesas pendentes</span></p>');
+    expect(html(blocks, { queryTable })).not.toContain('table-caption');
+  });
+
   it('draws no list that has nothing to list, and nothing when no list has (#181)', () => {
     const empty = html('```contents\nheadings:\nfigures:\ntables:\nattachments:\n```\n\n# Only a heading\n');
     expect(empty).toContain('data-list="headings"');
@@ -326,5 +337,117 @@ describe('the figures, tables and attachments of a contents (#175)', () => {
     expect(mounted.container.querySelectorAll('.contents-entry')).toHaveLength(0);
     expect(mounted.container.querySelector('.embed .figure-caption')).toBeNull();
     expect(mounted.container.querySelector('.embed .table-caption')).toBeNull();
+  });
+});
+
+describe('the diagrams, listings and equations of a contents, and their captions (#184)', () => {
+  const LISTS = '```contents\nfigures:\nlistings:\nequations:\n```\n\n';
+  const DIAGRAM = '```mermaid\nflowchart LR\n  A --> B\n```\n';
+  const between = (page: string, from: string, to: string) => page.slice(page.indexOf(from), to ? page.indexOf(to) : undefined);
+
+  it('draws a caption of each kind under its item, without its keyword, with nothing listing them', () => {
+    const page = html(`${DIAGRAM}\nFigure: Fluxo\n\n![Rua](https://example.org/rua.jpg "A rua")\n\nfigure: A rua em março\n\n\`\`\`sql\nselect 1;\n\`\`\`\n\nListing: Saldo de [[Caixa]]\n\n$$\nE = mc^2\n$$\n\nEQUATION: Massa\n`);
+    expect(page).toContain('<p class="figure-caption">Fluxo</p>');
+    expect(page).toContain('<p class="figure-caption">A rua em março</p>');
+    expect(page).toContain('<p class="listing-caption">Saldo de ');
+    expect(page).toContain('<p class="equation-caption">Massa</p>');
+    expect(page).not.toMatch(/figure:|listing:|equation:/i);
+    expect(page).not.toContain('caption-number');
+    expect(page).not.toContain('id="contents-');
+  });
+
+  it('numbers a diagram among the images, one sequence, its entry its caption or its number alone', () => {
+    const page = html(`${LISTS}![Rua](https://example.org/rua.jpg "A rua")\n\n${DIAGRAM}\nFigure: Fluxo\n\n${DIAGRAM}\n![Praça](https://example.org/praca.jpg)\n`);
+    const figures = between(page, 'data-list="figures"', 'data-list="listings"');
+    expect(figures).toContain('<span class="contents-number">Figure 1</span> A rua</a>');
+    expect(figures).toContain('<span class="contents-number">Figure 2</span> Fluxo</a>');
+    expect(figures).toContain('<span class="contents-number">Figure 3</span></a>');
+    expect(figures).toContain('<span class="contents-number">Figure 4</span> praca.jpg</a>');
+    expect(page).toContain('<div id="contents-figure-2" class="figure diagram-figure">');
+    expect(page).toContain('<p class="figure-caption"><span class="caption-number">Figure 2 </span>Fluxo</p>');
+    expect(page).toContain('<p class="figure-caption"><span class="caption-number">Figure 3</span></p>');
+  });
+
+  it("takes an image's Figure: caption before its title, drawn below it rather than in its paragraph", () => {
+    const page = html(`${LISTS}![Rua](https://example.org/rua.jpg "A rua")\n\nFigure: A rua em março\n`);
+    expect(page).toContain('<span class="contents-number">Figure 1</span> A rua em março</a>');
+    expect(page).toContain('<p id="contents-figure-1" class="figure"><img');
+    expect(page).not.toContain('<span class="figure-caption">');
+    expect(page).toContain('<p class="figure-caption"><span class="caption-number">Figure 1 </span>A rua em março</p>');
+  });
+
+  it('reads no caption with no blank line: an image joins its paragraph, and after a block it is text', () => {
+    const page = html(`${LISTS}![Rua](https://example.org/rua.jpg)\nFigure: joined\n\n\`\`\`sql\nselect 1;\n\`\`\`\nListing: glued\n\n$$\nx\n$$\nEquation: glued too\n`);
+    expect(page).not.toContain('data-list="figures"');
+    expect(page).toContain('Figure: joined');
+    expect(page).toContain('<p>Listing: glued</p>');
+    expect(page).toContain('<p>Equation: glued too</p>');
+    expect(page).toContain('<span class="contents-number">Listing 1</span></a>');
+    expect(page).toContain('<span class="contents-number">Equation 1</span></a>');
+  });
+
+  it('lists every code block but the ones a rule is given to, fenced or indented, with no caption by number', () => {
+    const page = html(`${LISTS}\`\`\`sql\nselect 1;\n\`\`\`\n\n    indented\n\n\`\`\`\nno language\n\`\`\`\n\n${DIAGRAM}\n\`\`\`table\ntable: despesas\n\`\`\`\n\n\`\`\`properties\n\`\`\`\n`);
+    const listings = between(page, 'data-list="listings"', '</nav>');
+    expect(listings.match(/contents-item/g)).toHaveLength(3);
+    expect(page).toContain('<div id="contents-listing-2" class="listing">');
+    expect(page).toContain('<p class="listing-caption"><span class="caption-number">Listing 3</span></p>');
+  });
+
+  it('captions nothing with the keyword of another kind', () => {
+    const page = html(`${DIAGRAM}\nListing: not a listing\n\n\`\`\`sql\nselect 1;\n\`\`\`\n\nTable: not a table\n\n| a |\n|---|\n| 1 |\n\nEquation: not an equation\n`);
+    expect(page).toContain('<p>Listing: not a listing</p>');
+    expect(page).toContain('<p>Table: not a table</p>');
+    expect(page).toContain('<p>Equation: not an equation</p>');
+  });
+
+  it('counts only the $$ block an equation, never $…$ nor $$x$$ within a line', () => {
+    const page = html(`${LISTS}The mass $m$ and $$m^2$$ inline.\n\n$$x$$\n\nEquation: not one\n\n$$\nE = mc^2\n$$\n`);
+    expect(between(page, 'data-list="equations"', '</nav>').match(/contents-item/g)).toHaveLength(1);
+    expect(page).toContain('<p>Equation: not one</p>');
+    expect(page).toContain('<div class="equation" id="contents-equation-1">');
+  });
+
+  it('counts an item inside a callout or a list item, and draws its caption there', () => {
+    const page = html(`${LISTS}> [!note]\n> \`\`\`sql\n> select 1;\n> \`\`\`\n>\n> Listing: Na nota\n\n- Item\n\n  $$\n  x\n  $$\n\n  Equation: No item\n`);
+    expect(page).toContain('<span class="contents-number">Listing 1</span> Na nota</a>');
+    expect(page).toContain('<span class="contents-number">Equation 1</span> No item</a>');
+    expect(page).toContain('<p class="equation-caption"><span class="caption-number">Equation 1 </span>No item</p>');
+  });
+
+  it('draws the number under an item only in the medium its kind is listed in', () => {
+    const page = html('```contents\nprint:\n  listings:\n```\n\n```sql\nselect 1;\n```\n\nListing: Saldo\n\n```sql\nselect 2;\n```\n');
+    expect(page).toContain('<p class="listing-caption"><span class="caption-number" data-media="print">Listing 1 </span>Saldo</p>');
+    expect(page).toContain('<p class="listing-caption" data-media="print"><span class="caption-number" data-media="print">Listing 2</span></p>');
+    expect(page).not.toContain('<p class="equation-caption">');
+  });
+
+  it('lists nothing of an embed, whose captions are drawn with no number', async () => {
+    const embedded = `---\nname: Capítulo\n---\n${DIAGRAM}\nFigure: Fluxo\n\n\`\`\`sql\nselect 1;\n\`\`\`\n\nListing: Saldo\n\n$$\nx\n$$\n`;
+    mounted = await draw(`${LISTS}![[Capítulo]]\n`, {
+      resolve: (name) => (name === 'Capítulo' ? '/notes/capitulo' : null),
+      loadNote: async () => ({ name: 'Capítulo', address: '/notes/capitulo', markdown: embedded }),
+    });
+    await act(async () => {});
+    expect(mounted.container.querySelectorAll('.contents-entry')).toHaveLength(0);
+    expect(mounted.container.querySelector('.embed .listing-caption')?.textContent).toBe('Saldo');
+    expect(mounted.container.querySelector('.embed .figure-caption')?.textContent).toBe('Fluxo');
+    expect(mounted.container.querySelector('.embed .caption-number')).toBeNull();
+    expect(mounted.container.querySelector('.embed [id^="contents-"]')).toBeNull();
+  });
+
+  it('offers the listings and the equations among the lists a block reads', () => {
+    const { settings, problems } = readContents('listings:\n  title: Consultas\nequations:\nprint:\n  equations:\n');
+    expect(problems).toEqual([]);
+    expect(settings).toEqual({ listings: { title: 'Consultas' }, equations: {}, print: { equations: {} } });
+    expect(readContents('listings:\n  depth: 2\n').problems).toEqual([{ code: 'contents-key-unknown', line: 2 }]);
+  });
+
+  it('plans the items of every run in order, each with its caption', () => {
+    const outline = planOutline([`${DIAGRAM}\nFigure: Fluxo\n\n\`\`\`sql\nselect 1;\n\`\`\`\n`, '$$\nx\n$$\n\nEquation: Massa\n']);
+    expect(outline.figureCandidates.map((figure) => figure.diagram)).toEqual([true]);
+    expect(outline.listings.map((listing) => [listing.run, listing.caption])).toEqual([[0, null]]);
+    expect(outline.equations.map((equation) => equation.run)).toEqual([1]);
+    expect(outline.equations[0]!.caption).not.toBeNull();
   });
 });

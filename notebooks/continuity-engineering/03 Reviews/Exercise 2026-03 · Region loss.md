@@ -39,9 +39,13 @@ The objective was ~~forty-five minutes~~ thirty from January on, and the struck 
 
 The freeze in step 1 was confirmed by looking at a graph, which is why it took two minutes. It now has its own check.
 
-$$A = \frac{43200 - 14}{43200}$$
+$$
+A = \frac{43200 - 14}{43200}
+$$
 
-which is $0.99968$ for the month, and inside the budget.
+Equation: Availability of the month, in minutes
+
+That is $0.99968$ for the month, and inside the budget.
 
 # What we tried to write and could not
 

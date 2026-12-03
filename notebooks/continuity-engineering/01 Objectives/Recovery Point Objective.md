@@ -33,6 +33,8 @@ flowchart LR
   R --> S[Snapshot]
 ```
 
+Figure: Where a write travels before it can be recovered
+
 The distance between `W` and `S` is the real RPO. ^measured-from
 
 # Open

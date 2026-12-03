@@ -133,7 +133,7 @@ const STACKED_PROPERTIES = 528;
 const UNDECLARED_IMAGE_HEIGHT = 200;
 
 /** What a block is, for its estimate. */
-export type BlockKind = 'frontmatter' | 'callout' | 'table' | 'embed' | 'diagram' | 'preview' | 'add-properties' | 'image' | 'style';
+export type BlockKind = 'frontmatter' | 'callout' | 'table' | 'embed' | 'diagram' | 'preview' | 'add-properties' | 'image' | 'style' | 'caption' | 'embed-caption';
 
 /** The height a block of this kind and these lines is drawn at, near enough to lay out the page. */
 export function estimateHeight(kind: BlockKind, source: string, metrics: BlockMetrics): number {
@@ -175,6 +175,12 @@ export function estimateHeight(kind: BlockKind, source: string, metrics: BlockMe
       return Math.round(lineHeight + wrapped(lines, metrics.width, metrics) * lineHeight);
     case 'add-properties':
       return Math.round(1.5 * lineHeight);
+    case 'caption':
+      // The field that writes an item's caption (#184), one line high.
+      return Math.round(2 * lineHeight);
+    case 'embed-caption':
+      // Under an embed, the field is drawn only for a kept image, which is not known before it is drawn.
+      return 0;
     case 'image': {
       // The height it declares, or its width at a photograph's proportions, or a guess (#91).
       const size = readImageSize(source.trim());

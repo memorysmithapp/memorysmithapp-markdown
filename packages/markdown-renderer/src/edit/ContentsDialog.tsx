@@ -1,6 +1,6 @@
 /**
- * The form of a `contents` block (`SPEC.md` §7.17, #173, #175): which lists it draws — the headings,
- * the figures, the tables, the attachments — and the title of each, the levels of the headings,
+ * The form of a `contents` block (`SPEC.md` §7.17, #173, #175, #184): which lists it draws — the
+ * headings, the figures, the tables, the listings, the equations, the attachments — and the title of each, the levels of the headings,
  * where it is drawn, and what the screen and print draw: the root's, nothing, or their own lists,
  * levels and place. A field left at the notebook's writes nothing, so the host's settings stay the
  * defaults. It inserts a block at the cursor, or changes the block the cursor is in; the editor
@@ -134,6 +134,8 @@ export function ContentsDialog({
     headings: host.strings.contentsHeadings,
     figures: host.strings.contentsFigures,
     tables: host.strings.contentsTables,
+    listings: host.strings.contentsListings,
+    equations: host.strings.contentsEquations,
     attachments: host.strings.contentsAttachments,
   };
   const layerFields = (layer: LayerFields, set: (next: LayerFields) => void, root: boolean): ReactNode => (

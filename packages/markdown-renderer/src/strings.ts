@@ -58,13 +58,20 @@ export interface NoteStrings {
   readonly tableAppendixReference: (appendix: TableAppendix) => string;
   /** The title of a contents' list of headings when its block writes none (§7.17, #173). */
   readonly contentsHeadings: string;
-  /** The titles of a contents' lists of figures, tables and attachments when its block writes none (#175). */
+  /**
+   * The titles of a contents' lists of figures, tables, listings, equations and attachments when its
+   * block writes none (#175, #184).
+   */
   readonly contentsFigures: string;
   readonly contentsTables: string;
+  readonly contentsListings: string;
+  readonly contentsEquations: string;
   readonly contentsAttachments: string;
-  /** What a figure and a table are called with their number, in a contents and under them (#175). */
+  /** What a figure, a table, a listing and an equation are called with their number, in a contents and under them (#175, #184). */
   readonly figureNumber: (number: number) => string;
   readonly tableNumber: (number: number) => string;
+  readonly listingNumber: (number: number) => string;
+  readonly equationNumber: (number: number) => string;
   /** The title of an embed naming a file the notebook does not keep. */
   readonly attachmentMissing: string;
   /** A card's ways to a file: open it where a browser shows it, and save it (#77). */
@@ -297,7 +304,10 @@ export interface EditorWords {
   readonly alignRight: string;
   /** Justifies the column of the cell the author is in, `;---;` (`SPEC.md` §4.1, #166). */
   readonly alignJustify: string;
-  /** The field under a table in edit mode that writes its `Table:` caption (#175). */
+  /**
+   * The field in edit mode under a table, a figure, a listing or an equation that writes its caption,
+   * `Table:`, `Figure:`, `Listing:` or `Equation:` (#175, #184).
+   */
   readonly tableCaption: string;
   /** The buttons beside the switch that show the note's Markdown and copy it, and the dialog (#63, #76). */
   readonly showMarkdown: string;
@@ -389,9 +399,13 @@ export const ENGLISH: NoteStrings = {
   contentsHeadings: 'Contents',
   contentsFigures: 'Figures',
   contentsTables: 'Tables',
+  contentsListings: 'Listings',
+  contentsEquations: 'Equations',
   contentsAttachments: 'Attachments',
   figureNumber: (number) => `Figure ${number}`,
   tableNumber: (number) => `Table ${number}`,
+  listingNumber: (number) => `Listing ${number}`,
+  equationNumber: (number) => `Equation ${number}`,
   attachmentMissing: 'This notebook keeps no file under that name.',
   attachmentOpen: 'Open',
   attachmentDownload: 'Download',

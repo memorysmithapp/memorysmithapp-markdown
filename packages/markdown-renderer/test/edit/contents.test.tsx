@@ -12,9 +12,9 @@ import { contentsBlockAt, contentsText, newContentsBlock, setContents } from '..
 import { contentsFields, contentsSettings } from '../../src/edit/ContentsDialog.js';
 import { readContents } from '../../src/contents.js';
 import { applyChanges } from '../../src/edit/table.js';
-import { captionText, setTableCaption } from '../../src/edit/blocks.js';
+import { captionText, setCaption, setTableCaption } from '../../src/edit/blocks.js';
 import { analyze, type Construct } from '../../src/edit/analyze.js';
-import { mount, type Mounted } from '../render.js';
+import { html, mount, type Mounted } from '../render.js';
 
 const FRONT = '---\nname: Ata\n---\n';
 
@@ -121,6 +121,15 @@ describe('a contents block in edit mode', () => {
     expect(nav).not.toBeNull();
     expect([...nav!.querySelectorAll('.contents-entry')].map((entry) => entry.textContent)).toEqual(['Abertura', 'Pauta']);
     expect(view.contentDOM.textContent).not.toContain('```contents');
+  });
+
+  it('lists the headings reading lists, never a style block fence or options, numbered as its style says (#185)', async () => {
+    const note = `${FRONT}\`\`\`contents\n\`\`\`\n\n# Curva\n\n:::{style}\n---\nheadings: center\nnumbering: decimal\n---\n# O que deu errado\n\n## Detalhe\n\n:::\n`;
+    const view = await open(note);
+    const nav = view.dom.querySelector('.cm-ms-block nav.contents')!;
+    expect([...nav.querySelectorAll('.contents-entry')].map((entry) => entry.textContent)).toEqual(['Curva', '1 O que deu errado', '1.1 Detalhe']);
+    const reading = html(note);
+    expect(reading).toContain('<span class="contents-number">1</span> O que deu errado');
   });
 
   it('says where it is drawn when it draws nothing here', async () => {
@@ -242,5 +251,111 @@ describe('the caption of a table in edit mode (#182)', () => {
     for (let i = 0; i < 3; i++) await act(async () => new Promise((done) => setTimeout(done, 0)));
     expect(view.contentDOM.textContent).toContain('Table: Previsão');
     expect(view.dom.querySelector('.edit-table-caption')).toBeNull();
+  });
+});
+
+describe('the caption of a diagram, a listing, an equation and an image figure (#184)', () => {
+  type Captioned = Extract<Construct, { kind: 'captioned' }>;
+  const items = (text: string) => analyze(text).constructs.filter((each): each is Captioned => each.kind === 'captioned');
+  const CODE = '```sql\nselect 1;\n```\n';
+
+  it('finds each item at the top level, and its caption only after a blank line and with its own keyword', () => {
+    const text = `${CODE}\nListing: Saldo\n\n\`\`\`mermaid\nflowchart LR\n\`\`\`\nFigure: glued\n\n$$\nx\n$$\n\nListing: wrong kind\n\n![Rua](https://example.org/rua.jpg)\n\nFIGURE: Rua\n\n![[planta.png]]\n\n\`\`\`table\ntable: t\n\`\`\`\n\n- in a list\n\n      code\n`;
+    const found = items(text);
+    expect(found.map((each) => each.item)).toEqual(['listing', 'figure', 'equation', 'figure', 'figure']);
+    expect(found.map((each) => (each.caption ? text.slice(each.caption.from, each.caption.to) : null))).toEqual(['Listing: Saldo', null, null, 'FIGURE: Rua', null]);
+    expect(found.map((each) => each.embed)).toEqual([null, null, null, null, 'planta.png']);
+  });
+
+  it('writes, rewrites and takes out a caption with the keyword of its kind', () => {
+    const text = `${CODE}\nAfter.\n`;
+    const end = CODE.length - 1;
+    const once = applyChanges(text, setCaption(text, end, null, 'Saldo', 'listing'));
+    expect(once).toBe(`${CODE}\nListing: Saldo\n\nAfter.\n`);
+    const caption = items(once)[0]!.caption!;
+    expect(captionText(once, caption, 'listing')).toBe('Saldo');
+    expect(applyChanges(once, setCaption(once, end, caption, '', 'listing'))).toBe(text);
+    const math = '$$\nx\n$$\n';
+    expect(applyChanges(math, setCaption(math, math.length - 1, null, 'Massa', 'equation'))).toBe('$$\nx\n$$\n\nEquation: Massa\n');
+  });
+});
+
+describe('the caption field of a diagram, a listing, an equation and an image in edit mode (#184)', () => {
+  let mounted: Mounted | null = null;
+  afterEach(() => {
+    mounted?.unmount();
+    mounted = null;
+  });
+
+  async function open(markdown: string, host: Record<string, unknown> = {}): Promise<{ view: EditorView; changes: string[] }> {
+    const changes: string[] = [];
+    mounted = await mount(<NoteEditor markdown={markdown} onChange={(next) => changes.push(next)} {...host} />);
+    for (let i = 0; i < 5; i++) await act(async () => new Promise((done) => setTimeout(done, 0)));
+    return { view: EditorView.findFromDOM(mounted.container.querySelector<HTMLElement>('.cm-editor')!)!, changes };
+  }
+  const type = async (field: HTMLInputElement, value: string): Promise<void> => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    setter.call(field, value);
+    await act(async () => field.dispatchEvent(new Event('input', { bubbles: true })));
+    await act(async () => field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+    for (let i = 0; i < 3; i++) await act(async () => new Promise((done) => setTimeout(done, 0)));
+  };
+  const fields = (view: EditorView) => [...view.dom.querySelectorAll<HTMLInputElement>('.edit-table-caption input')];
+  const kinds = (view: EditorView) => [...view.dom.querySelectorAll<HTMLElement>('.edit-table-caption')].map((field) => field.dataset['kind']);
+
+  // A note each, short: the editor in a test draws only what its first screen holds.
+  it.each([
+    ['a diagram', '```mermaid\nflowchart LR\n```\n', 'figure'],
+    ['a listing', '```sql\nselect 1;\n```\n', 'listing'],
+    ['an indented listing', '    select 1;\n', 'listing'],
+    ['an equation', '$$\nx\n$$\n', 'equation'],
+    ['an image', '![Rua](https://example.org/rua.jpg)\n', 'figure'],
+  ])('puts an empty field under %s with no caption', async (_kind, item, kind) => {
+    const { view } = await open(`${FRONT}${item}\nDepois.\n`);
+    expect(kinds(view)).toEqual([kind]);
+    expect(fields(view)[0]!.value).toBe('');
+  });
+
+  it('draws a caption as its field alone, never as a line of the editor', async () => {
+    const { view } = await open(`${FRONT}\`\`\`sql\nselect 1;\n\`\`\`\n\nListing: Saldo\n\nDepois.\n`);
+    expect(fields(view).map((field) => field.value)).toEqual(['Saldo']);
+    expect(view.contentDOM.textContent).not.toContain('Listing:');
+    expect(view.contentDOM.textContent).toContain('Depois.');
+  });
+
+  it('puts no field under a block a rule is given to, nor under an inline image', async () => {
+    const { view } = await open(`${FRONT}\`\`\`properties\n\`\`\`\n\nA ![Rua](https://example.org/rua.jpg) in a line.\n`);
+    expect(fields(view)).toHaveLength(0);
+  });
+
+  it('writes the caption from the field with its keyword, and takes it out', async () => {
+    const note = `${FRONT}\`\`\`sql\nselect 1;\n\`\`\`\n\nDepois.\n`;
+    const { view, changes } = await open(note);
+    await type(fields(view)[0]!, 'Saldo do mês');
+    expect(changes.at(-1)).toBe(`${FRONT}\`\`\`sql\nselect 1;\n\`\`\`\n\nListing: Saldo do mês\n\nDepois.\n`);
+    expect(view.contentDOM.textContent).not.toContain('Listing:');
+    await type(fields(view)[0]!, '');
+    expect(changes.at(-1)).toBe(note);
+  });
+
+  it('shows the paragraph among the lines when the author is on it', async () => {
+    const note = `${FRONT}$$\nx\n$$\n\nEquation: Massa\n`;
+    const { view } = await open(note);
+    act(() => {
+      view.focus();
+      view.dispatch({ selection: { anchor: note.indexOf('Massa') } });
+    });
+    for (let i = 0; i < 3; i++) await act(async () => new Promise((done) => setTimeout(done, 0)));
+    expect(view.contentDOM.textContent).toContain('Equation: Massa');
+    expect(fields(view)).toHaveLength(0);
+  });
+
+  it('puts the field under an embed only when the host says its file is an image, and keeps the text of any other', async () => {
+    const kept: Record<string, string> = { 'planta.png': 'image/png', 'contrato.pdf': 'application/pdf' };
+    const host = { keeps: (name: string) => name in kept, fileOf: (name: string) => (name in kept ? { mimeType: kept[name]!, bytes: 10, url: `/files/${name}` } : null) };
+    const { view } = await open(`${FRONT}![[planta.png]]\n\n![[contrato.pdf]]\n\nFigure: Contrato\n`, host);
+    for (let i = 0; i < 3; i++) await act(async () => new Promise((done) => setTimeout(done, 0)));
+    expect(kinds(view)).toEqual(['figure']);
+    expect(view.dom.textContent).toContain('Figure: Contrato');
   });
 });

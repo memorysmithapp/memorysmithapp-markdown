@@ -20,7 +20,7 @@ import { MarkdownImage } from '../Markdown.js';
 import { highlightLanguage } from '../highlight.js';
 import { analyze, type Analysis, type Construct } from './analyze.js';
 import { DEFAULT_METRICS, estimateHeight, lineHeightOf, measureLines, measuredHeight, rememberHeight, withinReason, type BlockKind, type BlockMetrics } from './heights.js';
-import { AddProperties, CalloutBlock, ContentsPreview, PropertiesPreview, ImageBlock, PropertiesBlock, reveal, Snippet, StyleSummary, TableBlock } from './blocks.js';
+import { AddProperties, CalloutBlock, ContentsPreview, ItemCaption, PropertiesPreview, ImageBlock, PropertiesBlock, reveal, Snippet, StyleSummary, TableBlock } from './blocks.js';
 import { justifies, styleProperties, type NoteStyle } from '../note-style.js';
 import { caretAt, sourceOffsetOf } from './click-source.js';
 import { LanguageControl } from './LanguageControl.js';
@@ -645,6 +645,30 @@ function build(state: EditorState): DecorationSet {
     out.push(Decoration.line({ attributes: { class: 'cm-ms-styled', style: style.css, ...(style.lang ? { lang: style.lang } : {}) } }).range(doc.line(at).from));
   }
 
+  // The caption of a diagram, a listing, an equation or an image figure is its field (#184): drawn in
+  // place of its paragraph, and of the blank line before it, while the author is elsewhere, and under
+  // the item when it has none; among the note's lines when the author is on it.
+  for (const construct of constructs) {
+    if (construct.kind !== 'captioned' || !alone(construct.from, construct.to)) continue;
+    const { caption, item, embed } = construct;
+    const end = construct.to;
+    const itemLines = linesOf(construct.from, end);
+    const draw = (view: EditorView) => createElement(ItemCaption, { view, end, caption, kind: item, embed });
+    if (caption) {
+      const lines = { from: Math.min(itemLines.to + 1, doc.length), to: linesOf(caption.from, caption.to).to };
+      if (touches(lines.from, lines.to)) continue;
+      const source = text.slice(lines.from, lines.to);
+      const drawCaption = (view: EditorView) => createElement(ItemCaption, { view, end, caption, kind: item, embed, source });
+      out.push(
+        Decoration.replace({ widget: new BlockWidget(`caption:${end}:${source}`, host, drawCaption, false, { source, kind: 'caption', metrics }), block: true }).range(lines.from, lines.to),
+      );
+      covered.push(lines);
+    } else {
+      // Under an embed it is drawn only once the host says the file is an image, so it is laid out as nothing until then.
+      out.push(Decoration.widget({ widget: new BlockWidget(`caption:${end}:${item}:${embed ?? ''}`, host, draw, false, { source: '', kind: embed === null ? 'caption' : 'embed-caption', metrics }), block: true, side: 2 }).range(itemLines.to));
+    }
+  }
+
   // Blocks first: what a drawn block covers is not decorated again.
   for (const construct of constructs) {
     if (!BLOCK_KINDS.has(construct.kind) || inCovered(construct.from, construct.to)) continue;
@@ -729,7 +753,9 @@ function build(state: EditorState): DecorationSet {
           const ordinal = contentsSeen++;
           if (!open && alone(from, to)) {
             const body = text.slice(bodyFrom);
-            block(from, to, 'diagram', `contents:${ordinal}:${source}:${headingsSignature()}`, () => createElement(ContentsPreview, { body, ordinal }));
+            // What it draws depends on the headings, and on the style blocks that number them (#185).
+            const styles = styleBlocks.map((each) => text.slice(each.open.from, each.options?.to ?? each.open.to)).join('\n');
+            block(from, to, 'diagram', `contents:${ordinal}:${source}:${headingsSignature()}:${styles}`, () => createElement(ContentsPreview, { body, ordinal }));
             break;
           }
         }

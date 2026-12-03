@@ -292,6 +292,9 @@ const DETECTS: Record<string, Detector> = {
   'heading-slug': inBody(/\]\(#[^)\s]+\)/),
   'properties-block': inBody(/^```properties\n[\s\S]*?^```$/m),
   'table-caption': inBody(/^\|.*\|\n\nTable: \S/m),
+  'figure-caption': inBody(/^(?:!\[.*\)|```)\n\nFigure: \S/m),
+  'listing-caption': inBody(/^```\n\nListing: \S/m),
+  'equation-caption': inBody(/^\$\$\n\nEquation: \S/m),
   strikethrough: inBody(/~~[^~\n]+~~/),
   // Bare, without the angle brackets. External either way, and never an edge.
   'autolink-extended': inBody(/(^|[^(<\]])https?:\/\//m),

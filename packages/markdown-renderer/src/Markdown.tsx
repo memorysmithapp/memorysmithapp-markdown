@@ -21,7 +21,7 @@ import { fileAddress, fileKind, formatBytes, opensInBrowser, rendersAs } from '.
 import { keptImageName } from './kept-image.js';
 import { highlightLanguage, highlightTree, languageToLoad, loadGrammar } from './highlight.js';
 import { DataTable } from './DataTable.js';
-import { isTableBlock } from './table-block.js';
+import { isTableBlock, readTableBlock } from './table-block.js';
 import { useHost, type KeptFile } from './host.js';
 import { readDimensions, readImageAlt, sizedAttributes, type Dimensions } from './image-dimensions.js';
 import { choiceTargetOf, LinkChoice } from './LinkChoice.js';
@@ -40,7 +40,7 @@ import { InPageAnchor } from './InPageAnchor.js';
 import { Caption, ContentsBlock, ContentsContext } from './ContentsBlock.js';
 import { isPropertiesBlock } from './properties-block.js';
 import { PropertiesBlockAt } from './PropertiesBlock.js';
-import { tableId } from './outline.js';
+import { figureId, listingId, tableId, type ItemKind } from './outline.js';
 import { isContentsBlock } from './contents.js';
 import { remarkOutline, type OutlineRun } from './outline.js';
 
@@ -411,7 +411,16 @@ function MarkdownPre({ children, node, ...rest }: WithNode<HTMLAttributes<HTMLPr
   const code = (node as HastElement | undefined)?.children?.find((child) => child.tagName === 'code');
   const classes = code?.properties?.['className'];
   if (Array.isArray(classes) && classes.includes('language-mermaid')) {
-    return <pre {...rest}>{children}</pre>;
+    // A diagram is a figure (§7.2, #184): where the figures are listed, it carries the id an entry leads to.
+    const figure = code?.properties?.['dataFigure'];
+    const pre = <pre {...rest}>{children}</pre>;
+    return typeof figure === 'number' ? (
+      <div id={figureId(figure)} className="figure diagram-figure">
+        {pre}
+      </div>
+    ) : (
+      pre
+    );
   }
 
   // The bytes as typed: the text of the fence, less the newline before its closing line.
@@ -440,7 +449,7 @@ function MarkdownPre({ children, node, ...rest }: WithNode<HTMLAttributes<HTMLPr
     return (
       <div id={tableId(number)} className="table-block-figure">
         <DataTable source={typed} fallback={drawn} />
-        <Caption kind="table" number={number} />
+        <Caption kind="table" number={number} entry={tableBlockEntry(typed)} />
       </div>
     );
   }
@@ -454,18 +463,37 @@ function MarkdownPre({ children, node, ...rest }: WithNode<HTMLAttributes<HTMLPr
     const ordinal = code?.properties?.['dataContents'];
     return <ContentsBlock ordinal={typeof ordinal === 'number' ? ordinal : null} fallback={drawn} />;
   }
+  // A listing carries the id an entry leads to where the listings are listed (#184).
+  const listing = code?.properties?.['dataListing'];
+  if (typeof listing === 'number') {
+    return (
+      <div id={listingId(listing)} className="listing">
+        {drawn}
+      </div>
+    );
+  }
   return drawn;
 }
 
-/** The line under a figure or a table, as `remarkOutline` marks it (#175). */
+const ITEM_KINDS: readonly ItemKind[] = ['figure', 'table', 'listing', 'equation'];
+
+/** The line under a figure, a table, a listing or an equation, as `remarkOutline` marks it (#175, #184). */
 function MarkdownCaption({ children, node: _node, ...rest }: WithNode<HTMLAttributes<HTMLElement>>) {
   const attributes = rest as Record<string, unknown>;
   const number = Number(attributes['data-number']);
+  const kind = ITEM_KINDS.find((each) => each === attributes['data-kind']) ?? 'figure';
+  const inline = attributes['data-inline'] !== undefined && attributes['data-inline'] !== false;
   return (
-    <Caption kind={attributes['data-kind'] === 'table' ? 'table' : 'figure'} number={Number.isFinite(number) ? number : null}>
+    <Caption kind={kind} number={Number.isFinite(number) ? number : null} inline={inline}>
       {children}
     </Caption>
   );
+}
+
+/** What names a `table` block in a contents and under it (#175, #186): its `title`, else its table. */
+function tableBlockEntry(source: string): string | null {
+  const block = readTableBlock(source);
+  return block.title ?? block.table ?? null;
 }
 
 /** The text of a hast element, which for a fence is the code as typed. */
@@ -624,6 +652,9 @@ export function Markdown({ children, source, onToggleTask, taskSave, writable = 
               ids: !embedded,
               figures: outline?.figures ?? null,
               tables: outline?.tables ?? null,
+              figureKinds: outline?.figureKinds ?? null,
+              listings: outline?.listings ?? null,
+              equations: outline?.equations ?? null,
               attachments: outline?.attachments ?? null,
               tableBlocks: outline?.tableBlocks ?? queryTable !== null,
             },
@@ -667,7 +698,7 @@ export function Markdown({ children, source, onToggleTask, taskSave, writable = 
           blockquote: MarkdownBlockquote,
           section: MarkdownSection,
           ...headings,
-          // The line under a figure or a table (#175), which `remarkOutline` puts in its place.
+          // The line under a figure, a table, a listing or an equation (#175, #184), which `remarkOutline` puts in its place.
           ...({ 'ms-caption': MarkdownCaption } as Record<string, unknown>),
           li: (props: LiProps) => (
             <TaskItem

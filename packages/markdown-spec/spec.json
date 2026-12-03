@@ -2,7 +2,7 @@
   "$schema": "./schema/spec.schema.json",
   "spec": "MemorySmith Markdown Specification",
   "variant": "MemorySmith",
-  "url": "https://github.com/memorysmithapp/memorysmithapp-markdown/blob/v0.13.2/packages/markdown-spec/SPEC.md",
+  "url": "https://github.com/memorysmithapp/memorysmithapp-markdown/blob/v0.14.0/packages/markdown-spec/SPEC.md",
   "sources": [
     {
       "id": "commonmark",
@@ -35,6 +35,11 @@
       "id": "pandoc",
       "name": "Pandoc",
       "url": "https://pandoc.org/MANUAL.html#extension-table_captions"
+    },
+    {
+      "id": "pandoc-crossref",
+      "name": "pandoc-crossref",
+      "url": "https://lierdakil.github.io/pandoc-crossref/#code-block-labels"
     },
     {
       "id": "docutils",
@@ -125,7 +130,7 @@
       "reader": "reading-surface",
       "syntax": "Three or more backticks or tildes, with an optional info string",
       "example": "````\nHere is how a diagram is written:\n\n```mermaid\ngraph TD\n  Notice --> Proposals\n```\n````\n",
-      "effect": "A code block. Nothing inside is parsed: no emphasis, no links, no wikilinks, no callouts. A fence opens at the start of a line and closes only on a line holding the same character at the same length or longer and nothing else, or at the end of the document, so a fence nests — an outer fence uses more characters than any inside it, or a different character. `mermaid` and `table` are the two info strings this specification attaches a rule to, and a `table` block is the one whose lines are read, as keys.",
+      "effect": "A code block. Nothing inside is parsed: no emphasis, no links, no wikilinks, no callouts. A fence opens at the start of a line and closes only on a line holding the same character at the same length or longer and nothing else, or at the end of the document, so a fence nests — an outer fence uses more characters than any inside it, or a different character. `mermaid`, `table`, `contents` and `properties` are the info strings this specification attaches a rule to, and a `table` block is the one whose lines are read, as keys. Every other code block is a listing, captioned by a `Listing:` paragraph after it.",
       "spec": "3.7"
     },
     {
@@ -133,7 +138,7 @@
       "reader": "reading-surface",
       "syntax": "four spaces, or one tab",
       "example": "    an indented code block\n",
-      "effect": "A code block written by indentation. It suppresses every notation inside it exactly as a fenced block does.",
+      "effect": "A code block written by indentation. It suppresses every notation inside it exactly as a fenced block does. It is a listing, as a fenced block with no rule of its own is.",
       "spec": "3.7"
     },
     {
@@ -429,8 +434,8 @@
       "reader": "reading-surface",
       "syntax": "```mermaid",
       "example": "```mermaid\nflowchart LR\n  A --> B\n```\n",
-      "effect": "A fenced block whose info string is `mermaid` is rendered as a diagram. A reader that cannot render it shows the source, never nothing. It is a fenced block, so nothing inside it produces an edge: a node drawn as a link is navigation, never a graph connection.",
-      "spec": "7.2"
+      "effect": "A fenced block whose info string is `mermaid` is rendered as a diagram. A reader that cannot render it shows the source, never nothing. It is a fenced block, so nothing inside it produces an edge: a node drawn as a link is navigation, never a graph connection. A diagram is a figure: numbered among the note's figures, with its images, and captioned by a `Figure:` paragraph after it.",
+      "spec": "7.2, 7.17"
     },
     {
       "id": "transclusion",
@@ -493,8 +498,8 @@
       "reader": "reading-surface",
       "syntax": "$$formula$$",
       "example": "$$\nE = mc^2\n$$\n",
-      "effect": "Rendered as mathematics, as a block of its own.",
-      "spec": "7.8"
+      "effect": "Rendered as mathematics, as a block of its own: a line holding `$$`, the formula, and a line holding `$$`. It is a display equation, numbered among the note's equations and captioned by an `Equation:` paragraph after it; `$$x$$` within a line is inline mathematics, never one.",
+      "spec": "7.8, 7.17"
     },
     {
       "id": "footnote",
@@ -531,9 +536,9 @@
     {
       "id": "contents-block",
       "reader": "reading-surface",
-      "syntax": "```contents\nheadings:\n  title: text\n  depth: 3\nfigures:\ntables:\nattachments:\nplace: start\nscreen: none\nprint:\n  headings:\n```",
+      "syntax": "```contents\nheadings:\n  title: text\n  depth: 3\nfigures:\ntables:\nlistings:\nequations:\nattachments:\nplace: start\nscreen: none\nprint:\n  headings:\n```",
       "example": "Resumo da reunião de novembro.\n\n```contents\nheadings:\n  title: Sumário\n  depth: 2\nprint:\n  place: start\n```\n\n# Abertura\n\nO síndico abriu a sessão.\n\n# Deliberações\n\n## Orçamento 2027\n\n### Detalhe\n",
-      "effect": "The note's table of contents: its outline — the headings at the top level, a style block's included — as links nested by level, each its heading as drawn, leading to the heading's slug. An empty block lists the headings three levels deep. Settings in YAML's shape: `headings` with `title` and `depth` (1 to 6), `figures`, `tables` and `attachments` with `title` — a figure an image alone in its paragraph, remote or a kept image; a table a Markdown table or a `table` block, numbered as the appendices are; an attachment a kept file the note embeds, once — each entry its title, else the kept file's description, else its name, and the line under a figure or a table drawn where that kind is listed; `place` (`start`, `end`), and `screen` and `print` groups that override the root for their medium, or draw nothing there with `none`. Drawn where it is written unless `place` moves it; it always lists the whole note. A Reader's own settings in the same structure are the defaults of a block, `place` excepted, and give a contents to a note with no block. Printed, each entry carries its page. Inside an embed it draws nothing. A key or value it cannot take sets nothing and is a notice. It changes nothing an Indexer reads.",
+      "effect": "The note's table of contents: its outline — the headings at the top level, a style block's included — as links nested by level, each its heading as drawn, leading to the heading's slug. An empty block lists the headings three levels deep. Settings in YAML's shape: `headings` with `title` and `depth` (1 to 6), `figures`, `tables`, `listings`, `equations` and `attachments` with `title` — a figure an image alone in its paragraph, remote or a kept image, or a `mermaid` diagram, in one sequence; a table a Markdown table or a `table` block, numbered as the appendices are; a listing a code block whose info string this specification attaches no rule to; an equation a `$$` block; an attachment a kept file the note embeds, once — each entry its caption, else its title, else the kept file's description, else its name, else its number alone, wherever the item stands, and the line under an item drawn where its kind is listed; `place` (`start`, `end`), and `screen` and `print` groups that override the root for their medium, or draw nothing there with `none`. Drawn where it is written unless `place` moves it; it always lists the whole note. A Reader's own settings in the same structure are the defaults of a block, `place` excepted, and give a contents to a note with no block. Printed, each entry carries its page. Inside an embed it draws nothing. A key or value it cannot take sets nothing and is a notice. It changes nothing an Indexer reads.",
       "spec": "7.17, 3.3"
     },
     {
@@ -558,6 +563,30 @@
       "syntax": "| a |\n|---|\n| 1 |\n\nTable: caption",
       "example": "| Item | Valor |\n|---|---:|\n| Obra | 120 |\n\nTable: Previsão de despesas para 2027\n",
       "effect": "The paragraph right after a table, after a blank line, that starts with `Table:` (case folded) is its caption, Pandoc's form: drawn under the table without its keyword, whether or not anything lists it, with the table's number before it where a contents lists the tables. It names the table in a contents and on its appendix. Without the blank line the line is one more row of the table.",
+      "spec": "7.17"
+    },
+    {
+      "id": "figure-caption",
+      "reader": "reading-surface",
+      "syntax": "![alt](image.png)\n\nFigure: caption",
+      "example": "```mermaid\nflowchart LR\n  Proposta --> Votação\n```\n\nFigure: Fluxo de aprovação\n\n![Fachada](https://example.org/fachada.jpg \"Fachada norte\")\n\nFigure: A fachada antes da obra\n",
+      "effect": "The paragraph right after a figure — an image alone in its paragraph or a `mermaid` diagram — after a blank line, that starts with `Figure:` (case folded) is its caption, Pandoc's `Table:` form carried over to figures: drawn under the figure without its keyword, whether or not anything lists it, with the figure's number before it where a contents lists the figures. It names the figure in a contents, before an image's title. Without the blank line the line joins the image's paragraph, which is then no figure.",
+      "spec": "7.17"
+    },
+    {
+      "id": "listing-caption",
+      "reader": "reading-surface",
+      "syntax": "```lang\ncode\n```\n\nListing: caption",
+      "example": "```sql\nselect sum(valor) from despesas;\n```\n\nListing: Consulta do saldo\n",
+      "effect": "The paragraph right after a code block that is a listing, after a blank line, that starts with `Listing:` (case folded) is its caption, pandoc-crossref's form, read after the block only: drawn under the block without its keyword, whether or not anything lists it, with the listing's number before it where a contents lists the listings. It names the listing in a contents. Without the blank line it is text; after a `mermaid`, `table`, `contents` or `properties` block it captions nothing.",
+      "spec": "7.17"
+    },
+    {
+      "id": "equation-caption",
+      "reader": "reading-surface",
+      "syntax": "$$\nformula\n$$\n\nEquation: caption",
+      "example": "$$\nE = mc^2\n$$\n\nEquation: Equivalência entre massa e energia\n",
+      "effect": "The paragraph right after a display equation, after a blank line, that starts with `Equation:` (case folded) is its caption, Pandoc's `Table:` form carried over to equations: drawn under the equation without its keyword, whether or not anything lists it, with the equation's number before it where a contents lists the equations. It names the equation in a contents. Without the blank line it is text, and `$$x$$` within a line is no equation.",
       "spec": "7.17"
     }
   ],

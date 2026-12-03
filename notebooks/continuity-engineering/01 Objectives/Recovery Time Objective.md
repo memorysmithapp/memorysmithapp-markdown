@@ -51,6 +51,7 @@ What has been spent of it is not written on this page. Every outage is a row of 
 
 ```table
 table: outages
+title: Unplanned payment outages of 2026
 columns: date, cause, minutes, detected_by
 where: service:payments date:2026 -cause:planned
 sort: date desc

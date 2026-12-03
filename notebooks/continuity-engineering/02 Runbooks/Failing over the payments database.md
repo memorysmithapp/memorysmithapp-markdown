@@ -48,6 +48,8 @@ FROM pg_stat_replication
 ORDER BY replay_lag DESC;
 ```
 
+Listing: The lag of every standby, the furthest behind first
+
 Freeze writes and promote the standby, from the bastion of the standby region:
 
 ```bash
