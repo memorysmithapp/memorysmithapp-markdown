@@ -21,7 +21,7 @@ import { fileAddress, fileKind, formatBytes, opensInBrowser, rendersAs } from '.
 import { keptImageName } from './kept-image.js';
 import { highlightLanguage, highlightTree, languageToLoad, loadGrammar } from './highlight.js';
 import { DataTable } from './DataTable.js';
-import { isTableBlock } from './table-block.js';
+import { isTableBlock, readTableBlock } from './table-block.js';
 import { useHost, type KeptFile } from './host.js';
 import { readDimensions, readImageAlt, sizedAttributes, type Dimensions } from './image-dimensions.js';
 import { choiceTargetOf, LinkChoice } from './LinkChoice.js';
@@ -449,7 +449,7 @@ function MarkdownPre({ children, node, ...rest }: WithNode<HTMLAttributes<HTMLPr
     return (
       <div id={tableId(number)} className="table-block-figure">
         <DataTable source={typed} fallback={drawn} />
-        <Caption kind="table" number={number} />
+        <Caption kind="table" number={number} entry={tableBlockEntry(typed)} />
       </div>
     );
   }
@@ -488,6 +488,12 @@ function MarkdownCaption({ children, node: _node, ...rest }: WithNode<HTMLAttrib
       {children}
     </Caption>
   );
+}
+
+/** What names a `table` block in a contents and under it (#175, #186): its `title`, else its table. */
+function tableBlockEntry(source: string): string | null {
+  const block = readTableBlock(source);
+  return block.title ?? block.table ?? null;
 }
 
 /** The text of a hast element, which for a fence is the code as typed. */

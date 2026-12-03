@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - In edit mode a `contents` block lists the headings reading lists (#185). It planned the outline over the note as written, where a style block's `:::{style}` over its options' `---`, and its last option over the closing `---`, are setext headings, so both were listed as entries; it now plans it over the text reading does, the style block's fences and options out, and numbers the headings a style block numbers, which it did not either (#174).
+- Where a contents lists the tables, the line under a `table` block is its number and its entry, its `title` else its table, as in the contents (#186). It carried the number alone. The playground's two `table` blocks, in *Safra 2026 · Serra Gaúcha* and *Recovery Time Objective*, now write a `title`.
 
 ## [0.13.2] - 2026-11-22
 

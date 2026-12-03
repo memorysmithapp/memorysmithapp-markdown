@@ -291,10 +291,10 @@ const LIST_OF: Readonly<Record<ItemKind, ContentsList>> = { figure: 'figures', t
  * The line under a figure, a table, a listing or an equation (#175, #184): its caption, always,
  * without its keyword; and the item's number in each medium where the note lists that kind, and
  * nowhere else, so a note with no list draws its items as before. An image with no caption is the
- * one drawn `inline`, in its paragraph, with what names it after its number; any other item with
- * none has its number alone.
+ * one drawn `inline`, in its paragraph, with what names it after its number; a `table` block names
+ * itself, its `entry`, after its number too (#186); any other item with none has its number alone.
  */
-export function Caption({ kind, number, inline = false, children }: { kind: ItemKind; number: number | null; inline?: boolean; children?: ReactNode }) {
+export function Caption({ kind, number, inline = false, entry = null, children }: { kind: ItemKind; number: number | null; inline?: boolean; entry?: ReactNode; children?: ReactNode }) {
   const scope = useContext(ContentsContext);
   const { strings } = useHost();
   const note = scope?.kind === 'note' ? scope : null;
@@ -325,12 +325,18 @@ export function Caption({ kind, number, inline = false, children }: { kind: Item
   const label = numbers[kind](number ?? 0);
   return (
     <p className={`${kind}-caption`} data-media={!written && media.length === 1 && media[0] ? media[0] : undefined}>
-      {media.map((medium) => (
-        <span key={medium ?? 'all'} className="caption-number" data-media={medium ?? undefined}>
-          {label}
-          {written ? ' ' : ''}
-        </span>
-      ))}
+      {media.map((medium) =>
+        !written && entry ? (
+          <span key={medium ?? 'all'} data-media={medium ?? undefined}>
+            <span className="caption-number">{label}</span> {entry}
+          </span>
+        ) : (
+          <span key={medium ?? 'all'} className="caption-number" data-media={medium ?? undefined}>
+            {label}
+            {written ? ' ' : ''}
+          </span>
+        ),
+      )}
       {children}
     </p>
   );

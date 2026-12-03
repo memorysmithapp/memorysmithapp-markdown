@@ -295,6 +295,17 @@ describe('the figures, tables and attachments of a contents (#175)', () => {
     expect(printed).not.toContain('<p class="table-caption">');
   });
 
+  it('draws under a table block its number and its title, else its table, where the tables are listed (#186)', () => {
+    const queryTable = async () => ({ schema: { name: 'despesas', columns: [{ name: 'a', kind: 'text' as const }] }, rows: [], count: 0, total: null, readAt: '2026-11-22' });
+    const blocks = '```table\ntable: despesas\ntitle: Despesas pendentes\n```\n\n```table\ntable: receitas\n```\n';
+    const page = html(`${LISTS}${blocks}`, { queryTable });
+    expect(page).toContain('<p class="table-caption"><span><span class="caption-number">Table 1</span> Despesas pendentes</span></p>');
+    expect(page).toContain('<p class="table-caption"><span><span class="caption-number">Table 2</span> receitas</span></p>');
+    const printOnly = html(`\`\`\`contents\nprint:\n  tables:\n\`\`\`\n\n${blocks}`, { queryTable });
+    expect(printOnly).toContain('<p class="table-caption" data-media="print"><span data-media="print"><span class="caption-number">Table 1</span> Despesas pendentes</span></p>');
+    expect(html(blocks, { queryTable })).not.toContain('table-caption');
+  });
+
   it('draws no list that has nothing to list, and nothing when no list has (#181)', () => {
     const empty = html('```contents\nheadings:\nfigures:\ntables:\nattachments:\n```\n\n# Only a heading\n');
     expect(empty).toContain('data-list="headings"');

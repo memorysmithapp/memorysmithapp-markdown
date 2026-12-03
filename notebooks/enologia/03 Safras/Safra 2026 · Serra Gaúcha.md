@@ -75,6 +75,7 @@ As leituras de todas as quadras, da caderneta e do laboratório, são linhas da 
 
 ```table
 table: leituras
+title: Leituras das três semanas antes da colheita
 columns: data, quadra, brix, ipt, chuva_mm
 where: data:2026-02-03..2026-02-24 -quadra:7
 sort: data desc, quadra
