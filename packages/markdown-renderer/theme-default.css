@@ -539,16 +539,22 @@
   font-variant-numeric: tabular-nums;
   opacity: 0.75;
 }
-/* The line under a figure or a table (#175): its number and what names it,
-   small and soft, as a caption is. */
+/* The line under a figure, a table, a listing or an equation (#175, #184): its
+   number and what names it, small and soft, as a caption is. */
 .markdown .figure-caption,
-.markdown .table-caption {
+.markdown .table-caption,
+.markdown .listing-caption,
+.markdown .equation-caption {
   margin-block: 0.35rem var(--ms-p-spacing);
   font-size: 0.9em;
   color: var(--ms-text-soft);
 }
 .markdown .caption-number {
   font-weight: 600;
+}
+/* An equation is drawn centred, and its caption under it with it (#184). */
+.markdown .equation-caption {
+  text-align: center;
 }
 /* A note's contents (#173): each list under its title, its entries the
    note's links in the colour of the text, so the list reads as a list. */
@@ -2375,8 +2381,9 @@
 .markdown .edit-table table {
   width: 100%;
 }
-/* A table's caption is this field alone in the editor (#182): as wide as the
-   block, so the caption reads whole. */
+/* A table's caption is this field alone in the editor (#182), and so is the
+   caption of a diagram, a listing, an equation or an image (#184): as wide as
+   the block, so the caption reads whole. */
 .markdown .edit-table-caption {
   display: flex;
   align-items: center;

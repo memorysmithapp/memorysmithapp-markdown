@@ -28,7 +28,7 @@ export interface OutlineNode {
   type: string;
   readonly depth?: number;
   readonly value?: string;
-  readonly position?: { readonly start?: { readonly line?: number } };
+  readonly position?: { readonly start?: { readonly line?: number }; readonly end?: { readonly line?: number } };
   readonly lang?: string | null;
   readonly meta?: string | null;
   readonly url?: string;
@@ -63,10 +63,17 @@ export interface NoteOutline {
   readonly propertiesBlocks: readonly string[];
   /** Every block of either kind, in the order they are written, by kind and ordinal. */
   readonly sequence: readonly { readonly kind: 'contents' | 'properties'; readonly ordinal: number }[];
-  /** Each image alone in its paragraph, in order: what may be a figure once its file is known (#175). */
+  /**
+   * Each image alone in its paragraph, in order: what may be a figure once its file is known (#175);
+   * and each diagram, which always is one, in order with them (#184).
+   */
   readonly figureCandidates: readonly FigureCandidate[];
   /** Each table of the note, in order (#175). */
   readonly tables: readonly TableItem[];
+  /** Each listing of the note, a code block with no rule of its own, in order (#184). */
+  readonly listings: readonly CaptionedItem[];
+  /** Each display equation of the note, in order (#184). */
+  readonly equations: readonly CaptionedItem[];
   /** Each reference to a kept file, in order (#175). */
   readonly kept: readonly KeptReference[];
 }
@@ -84,15 +91,24 @@ export interface OutlineRun {
   readonly figures?: readonly (number | null)[];
   /** The number of each table of the run, in the order of the walk (#175). */
   readonly tables?: readonly number[];
+  /** Whether each figure candidate of the run is a figure, whatever lists them: what its caption needs (#184). */
+  readonly figureKinds?: readonly boolean[];
+  /** The number of each listing and each equation of the run, in the order of the walk (#184). */
+  readonly listings?: readonly number[];
+  readonly equations?: readonly number[];
   /** The id of each reference to a kept file, on the first one of its name only (#175). */
   readonly attachments?: readonly (string | null)[];
   /** Whether a `table` block is a table, as the plan counted the tables. */
   readonly tableBlocks?: boolean;
 }
 
-/** An image alone in its paragraph (#175): remote, or a file the notebook keeps. */
+/** An image alone in its paragraph (#175): remote, or a file the notebook keeps; or a diagram (#184). */
 export interface FigureCandidate {
   readonly run: number;
+  /** Whether it is a `mermaid` diagram, which is a figure whatever its file, having none. */
+  readonly diagram: boolean;
+  /** Its `Figure:` caption's inlines, keyword left out, or `null` (#184). */
+  readonly caption: readonly OutlineNode[] | null;
   readonly kept: boolean;
   /** The kept file's name, or the last segment of a remote image's address. */
   readonly name: string;
@@ -112,6 +128,13 @@ export interface TableItem {
   readonly title: string | null;
 }
 
+/** A listing or an equation of the note (#184), and its caption. */
+export interface CaptionedItem {
+  readonly run: number;
+  /** Its caption's inlines, keyword left out, or `null`. */
+  readonly caption: readonly OutlineNode[] | null;
+}
+
 /** A reference to a file the notebook keeps (#175): an embed or an image whose destination names no host. */
 export interface KeptReference {
   readonly run: number;
@@ -119,8 +142,44 @@ export interface KeptReference {
   readonly title: string | null;
 }
 
-/** The keyword of a Markdown table's caption (#175): `Table:`, Pandoc's, case folded. */
-export const CAPTION = /^table:[ \t]*/i;
+/** What a note numbers and captions (#175, #184). */
+export type ItemKind = 'figure' | 'table' | 'listing' | 'equation';
+
+/**
+ * The keyword of each kind's caption, case folded (#175, #184): `Table:`, Pandoc's; `Listing:`,
+ * pandoc-crossref's; `Figure:` and `Equation:`, Pandoc's form carried over to the kinds no source
+ * captions that way.
+ */
+export const CAPTIONS: Readonly<Record<ItemKind, RegExp>> = {
+  figure: /^figure:[ \t]*/i,
+  table: /^table:[ \t]*/i,
+  listing: /^listing:[ \t]*/i,
+  equation: /^equation:[ \t]*/i,
+};
+
+/** The keyword of a Markdown table's caption (#175). */
+export const CAPTION = CAPTIONS.table;
+
+/** The keyword each kind's caption is written with, as an editor writes it. */
+export const CAPTION_KEYWORDS: Readonly<Record<ItemKind, string>> = { figure: 'Figure:', table: 'Table:', listing: 'Listing:', equation: 'Equation:' };
+
+/** The info strings this specification gives a rule to, whose code blocks are never listings (§3.7). */
+const RULED = new Set(['mermaid', 'table', 'contents', 'properties']);
+
+/** Whether a node is a diagram, a `mermaid` block, which is a figure (§7.2, #184). */
+export function isDiagramNode(node: OutlineNode): boolean {
+  return node.type === 'code' && node.lang === 'mermaid';
+}
+
+/** Whether a node is a listing: a code block, fenced or indented, with no rule of its own (§3.7, #184). */
+export function isListingNode(node: OutlineNode): boolean {
+  return node.type === 'code' && !RULED.has(node.lang ?? '');
+}
+
+/** Whether a node is a display equation, the `$$` block (§7.8, #184); `$$x$$` within a line is inline. */
+export function isEquationNode(node: OutlineNode): boolean {
+  return node.type === 'math';
+}
 
 /** The kept file an attachment link names, as `resolveWikilinks` writes it: `attachment:name|size`. */
 export function attachmentName(url: string): string | null {
@@ -169,19 +228,30 @@ export function isTableNode(node: OutlineNode, blocks: boolean): boolean {
   return node.type === 'table' || (blocks && node.type === 'code' && isTableBlock(node.lang, node.meta));
 }
 
-/** The paragraph right after a table that captions it (`Table: …`), or `null`. */
-export function captionAfter(node: OutlineNode, parent: OutlineNode | null): OutlineNode | null {
-  if (node.type !== 'table' || !parent?.children) return null;
+/**
+ * The paragraph right after an item that captions it, `Table: …` after a table and the keyword of
+ * its kind after any other, or `null` (§7.17, #175, #184). The blank line between them is part of
+ * the form: a table's next line with none is one of its rows and an image's joins its paragraph, and
+ * after a fence or a `$$` block, where the parser would already end the block, it is looked for in
+ * the lines.
+ */
+export function captionAfter(node: OutlineNode, parent: OutlineNode | null, kind: ItemKind = 'table'): OutlineNode | null {
+  if (!parent?.children) return null;
+  if (kind === 'table' && node.type !== 'table') return null;
   const next = parent.children[parent.children.indexOf(node) + 1];
   const first = next?.type === 'paragraph' ? next.children?.[0] : undefined;
-  return first?.type === 'text' && CAPTION.test(first.value ?? '') ? next! : null;
+  if (first?.type !== 'text' || !CAPTIONS[kind].test(first.value ?? '')) return null;
+  const end = node.position?.end?.line;
+  const start = next!.position?.start?.line;
+  if (end !== undefined && start !== undefined && start <= end + 1) return null;
+  return next!;
 }
 
 /** A caption's inlines without its keyword. */
-export function captionContent(paragraph: OutlineNode): OutlineNode[] {
+export function captionContent(paragraph: OutlineNode, kind: ItemKind = 'table'): OutlineNode[] {
   const [first, ...rest] = paragraph.children ?? [];
   if (!first) return [];
-  const value = (first.value ?? '').replace(CAPTION, '');
+  const value = (first.value ?? '').replace(CAPTIONS[kind], '');
   return value === '' ? rest : [{ ...first, value }, ...rest];
 }
 
@@ -284,7 +354,13 @@ export function planOutline(
   const sequence: { kind: 'contents' | 'properties'; ordinal: number }[] = [];
   const figureCandidates: FigureCandidate[] = [];
   const tables: TableItem[] = [];
+  const listings: CaptionedItem[] = [];
+  const equations: CaptionedItem[] = [];
   const kept: KeptReference[] = [];
+  const captionOf = (node: OutlineNode, parent: OutlineNode | null, kind: ItemKind): OutlineNode[] | null => {
+    const caption = captionAfter(node, parent, kind);
+    return caption ? entryContent(captionContent(caption, kind)) : null;
+  };
   const planned = runs.map((text, run) => {
     const tree = parseRun(text);
     const slugs: string[] = [];
@@ -300,14 +376,16 @@ export function planOutline(
         propertiesBlocks.push(node.value ?? '');
       }
       const alone = aloneIn(node);
-      if (alone) figureCandidates.push({ run, ...referenceOf(alone)! });
+      if (alone) figureCandidates.push({ run, diagram: false, caption: captionOf(node, parent, 'figure'), ...referenceOf(alone)! });
+      if (isDiagramNode(node)) figureCandidates.push({ run, diagram: true, caption: captionOf(node, parent, 'figure'), kept: false, name: '', title: null, form: 'image' });
+      if (isListingNode(node)) listings.push({ run, caption: captionOf(node, parent, 'listing') });
+      if (isEquationNode(node)) equations.push({ run, caption: captionOf(node, parent, 'equation') });
       if (isTableNode(node, tableBlocks)) {
         if (node.type === 'code') {
           const block = readTableBlock(node.value ?? '');
           tables.push({ run, kind: 'block', caption: null, title: block.title ?? block.table });
         } else {
-          const caption = captionAfter(node, parent);
-          tables.push({ run, kind: 'markdown', caption: caption ? entryContent(captionContent(caption)) : null, title: null });
+          tables.push({ run, kind: 'markdown', caption: captionOf(node, parent, 'table'), title: null });
         }
       }
       const reference = referenceOf(node);
@@ -335,6 +413,8 @@ export function planOutline(
     sequence,
     figureCandidates,
     tables,
+    listings,
+    equations,
     kept,
   };
 }
@@ -345,9 +425,12 @@ export type FileKind = 'image' | 'other' | 'pending';
 export interface FigureItem {
   readonly id: string;
   readonly number: number;
+  readonly diagram: boolean;
   readonly kept: boolean;
   readonly name: string;
   readonly title: string | null;
+  /** Its `Figure:` caption, which names it before its title (#184). */
+  readonly caption: readonly OutlineNode[] | null;
 }
 
 export interface TableEntry {
@@ -356,6 +439,13 @@ export interface TableEntry {
   readonly kind: 'markdown' | 'block';
   readonly caption: readonly OutlineNode[] | null;
   readonly title: string | null;
+}
+
+/** A listing or an equation, numbered (#184). */
+export interface CaptionedEntry {
+  readonly id: string;
+  readonly number: number;
+  readonly caption: readonly OutlineNode[] | null;
 }
 
 export interface AttachmentItem {
@@ -368,8 +458,16 @@ export interface AttachmentItem {
 export interface NoteItems {
   readonly figures: readonly FigureItem[];
   readonly tables: readonly TableEntry[];
+  readonly listings: readonly CaptionedEntry[];
+  readonly equations: readonly CaptionedEntry[];
   readonly attachments: readonly AttachmentItem[];
-  readonly runs: readonly { readonly figures: readonly (number | null)[]; readonly tables: readonly number[]; readonly attachments: readonly (string | null)[] }[];
+  readonly runs: readonly {
+    readonly figures: readonly (number | null)[];
+    readonly tables: readonly number[];
+    readonly listings: readonly number[];
+    readonly equations: readonly number[];
+    readonly attachments: readonly (string | null)[];
+  }[];
   /** Whether a candidate's file is not known yet, so the figures may still change. */
   readonly pending: boolean;
 }
@@ -377,6 +475,12 @@ export interface NoteItems {
 export const figureId = (number: number): string => `contents-figure-${number}`;
 export const tableId = (number: number): string => `contents-table-${number}`;
 export const attachmentId = (number: number): string => `contents-attachment-${number}`;
+export const listingId = (number: number): string => `contents-listing-${number}`;
+export const equationId = (number: number): string => `contents-equation-${number}`;
+
+/** The id of an item of a kind (#184). */
+export const itemId = (kind: ItemKind, number: number): string =>
+  ({ figure: figureId, table: tableId, listing: listingId, equation: equationId })[kind](number);
 
 /**
  * Numbers a note's figures, tables and attachments (#175). An image alone in its paragraph is a
@@ -384,11 +488,17 @@ export const attachmentId = (number: number): string => `contents-attachment-${n
  * (§5.8); an attachment is listed once, at the first reference to its name.
  */
 export function planItems(outline: NoteOutline, kindOf: (name: string, form: 'image' | 'embed') => FileKind, keeps: (name: string) => boolean = () => true): NoteItems {
-  const runs = outline.runs.map(() => ({ figures: [] as (number | null)[], tables: [] as number[], attachments: [] as (string | null)[] }));
+  const runs = outline.runs.map(() => ({
+    figures: [] as (number | null)[],
+    tables: [] as number[],
+    listings: [] as number[],
+    equations: [] as number[],
+    attachments: [] as (string | null)[],
+  }));
   const figures: FigureItem[] = [];
   let pending = false;
   for (const candidate of outline.figureCandidates) {
-    const kind = !candidate.kept ? 'image' : keeps(candidate.name) ? kindOf(candidate.name, candidate.form) : 'other';
+    const kind = candidate.diagram || !candidate.kept ? 'image' : keeps(candidate.name) ? kindOf(candidate.name, candidate.form) : 'other';
     if (kind === 'pending') pending = true;
     if (kind !== 'image') {
       runs[candidate.run]!.figures.push(null);
@@ -402,6 +512,13 @@ export function planItems(outline: NoteOutline, kindOf: (name: string, form: 'im
     runs[table.run]!.tables.push(index + 1);
     return { id: tableId(index + 1), number: index + 1, kind: table.kind, caption: table.caption, title: table.title };
   });
+  const numbered = (items: readonly CaptionedItem[], key: 'listings' | 'equations', id: (number: number) => string): CaptionedEntry[] =>
+    items.map((item, index) => {
+      runs[item.run]![key].push(index + 1);
+      return { id: id(index + 1), number: index + 1, caption: item.caption };
+    });
+  const listings = numbered(outline.listings, 'listings', listingId);
+  const equations = numbered(outline.equations, 'equations', equationId);
   const attachments: AttachmentItem[] = [];
   const seen = new Set<string>();
   for (const reference of outline.kept) {
@@ -414,7 +531,7 @@ export function planItems(outline: NoteOutline, kindOf: (name: string, form: 'im
     attachments.push({ id, name: reference.name, title: reference.title });
     runs[reference.run]!.attachments.push(id);
   }
-  return { figures, tables, attachments, runs, pending };
+  return { figures, tables, listings, equations, attachments, runs, pending };
 }
 
 /**
@@ -434,6 +551,14 @@ export function remarkOutline(
     figures?: readonly (number | null)[] | null;
     /** Each table's number (#175). */
     tables?: readonly number[] | null;
+    /**
+     * Whether each figure candidate is a figure, which its caption needs whatever lists it (#184).
+     * Left out, an image written as one or remote is, an embed is not, and a diagram always is.
+     */
+    figureKinds?: readonly boolean[] | null;
+    /** Each listing's and each equation's number (#184). */
+    listings?: readonly number[] | null;
+    equations?: readonly number[] | null;
     /** Each kept file's reference: the id of its first, or `null` (#175). */
     attachments?: readonly (string | null)[] | null;
     /** Whether a `table` block is a table, as the plan counted them. */
@@ -447,9 +572,35 @@ export function remarkOutline(
     let propertiesBlock = options.firstProperties ?? 0;
     let figure = 0;
     let table = 0;
+    let listing = 0;
+    let equation = 0;
     let reference = 0;
     const mark = (node: OutlineNode, properties: Record<string, unknown>): void => {
       node.data = { ...node.data, hProperties: { ...node.data?.hProperties, ...properties } };
+    };
+    const captionNode = (properties: Record<string, unknown>): OutlineNode => ({ type: 'msCaption', data: { hName: 'ms-caption', hProperties: properties }, children: [] });
+    /**
+     * An item's caption, drawn without its keyword, or, where none is written and the item is
+     * numbered, the place for its number, after it (#175, #184). Returns whether there was one.
+     */
+    const caption = (node: OutlineNode, parent: OutlineNode | null, kind: ItemKind, number: number | undefined, always: boolean): boolean => {
+      const written = captionAfter(node, parent, kind);
+      const properties = { dataKind: kind, ...(number !== undefined ? { dataNumber: number } : {}) };
+      if (written) {
+        written.children = captionContent(written, kind);
+        written.type = 'msCaption';
+        written.data = { ...written.data, hName: 'ms-caption', hProperties: properties };
+        return true;
+      }
+      if (always && number !== undefined && parent?.children) parent.children.splice(parent.children.indexOf(node) + 1, 0, captionNode(properties));
+      return false;
+    };
+    const isFigure = (index: number, alone: OutlineNode | null): boolean => {
+      const given = options.figureKinds?.[index];
+      if (given !== undefined) return given;
+      if (!alone) return true;
+      const reference = referenceOf(alone);
+      return reference !== null && (!reference.kept || reference.form === 'image');
     };
     walkTree(tree, (node, parent) => {
       if (node.type === 'code' && isContentsBlock(node.lang, node.meta)) {
@@ -460,13 +611,35 @@ export function remarkOutline(
         mark(node, { dataProperties: propertiesBlock++ });
         return;
       }
-      // An image alone in its paragraph that is a figure carries its id, and its caption's place (#175).
-      if (aloneIn(node)) {
-        const number = options.figures?.[figure++] ?? null;
-        if (number !== null) {
-          mark(node, { id: figureId(number), className: ['figure'] });
-          node.children!.push({ type: 'msCaption', data: { hName: 'ms-caption', hProperties: { dataKind: 'figure', dataNumber: number } }, children: [] });
+      // An image alone in its paragraph that is a figure, or a diagram, carries its id where the
+      // figures are listed, and its `Figure:` caption under it whatever lists them (#175, #184).
+      const alone = aloneIn(node);
+      if (alone || isDiagramNode(node)) {
+        const index = figure++;
+        const number = options.figures?.[index] ?? undefined;
+        if (isFigure(index, alone)) {
+          if (number !== undefined) mark(node, alone ? { id: figureId(number), className: ['figure'] } : { dataFigure: number });
+          const captioned = caption(node, parent, 'figure', number, !alone);
+          // An image's line with no caption is drawn in its paragraph, beside it, as it always was.
+          if (alone && !captioned && number !== undefined) node.children!.push(captionNode({ dataKind: 'figure', dataNumber: number, dataInline: true }));
         }
+        if (!alone) return;
+      }
+      if (isListingNode(node)) {
+        const number = options.listings?.[listing++];
+        if (number !== undefined) mark(node, { dataListing: number });
+        caption(node, parent, 'listing', number, true);
+        return;
+      }
+      if (isEquationNode(node)) {
+        const number = options.equations?.[equation++];
+        caption(node, parent, 'equation', number, true);
+        // The formula is typeset in place of its own element, so its id is on one around it.
+        if (number !== undefined && parent?.children) {
+          const index = parent.children.indexOf(node);
+          parent.children[index] = { type: 'msEquation', data: { hName: 'div', hProperties: { id: equationId(number), className: ['equation'] } }, children: [node] };
+        }
+        return;
       }
       if (isTableNode(node, options.tableBlocks ?? false)) {
         const number = options.tables?.[table++];
@@ -477,15 +650,7 @@ export function remarkOutline(
         if (number !== undefined) mark(node, { id: tableId(number) });
         // Its caption, `Table: …`, is drawn without the keyword, and where none is written the place
         // for its number (#175).
-        const caption = captionAfter(node, parent);
-        const properties = { dataKind: 'table', ...(number !== undefined ? { dataNumber: number } : {}) };
-        if (caption) {
-          caption.children = captionContent(caption);
-          caption.type = 'msCaption';
-          caption.data = { ...caption.data, hName: 'ms-caption', hProperties: properties };
-        } else if (number !== undefined && parent?.children) {
-          parent.children.splice(parent.children.indexOf(node) + 1, 0, { type: 'msCaption', data: { hName: 'ms-caption', hProperties: properties }, children: [] });
-        }
+        caption(node, parent, 'table', number, true);
         return;
       }
       if (referenceOf(node)?.kept) {

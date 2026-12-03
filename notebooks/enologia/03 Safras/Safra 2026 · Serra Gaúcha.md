@@ -18,8 +18,14 @@ A safra em que a chuva chegou antes do IPT. O registro existe para que a decisã
 ```contents
 headings:
   title: Sumário
+figures:
+  title: Figuras
 tables:
   title: Tabelas
+listings:
+  title: Listagens
+equations:
+  title: Equações
 print:
   place: start
 ```
@@ -38,6 +44,10 @@ print:
 
 Table: A curva de maturação, semana a semana
 
+![Curva de maturação 2026|300x180](../assets/curva-2026.png)
+
+Figure: A mesma curva, desenhada pelo laboratório
+
 A caderneta do campo, copiada como foi anotada, sem colunas, porque quem anota no vinhedo não para para alinhar nada:[^caderneta]
 
 ```
@@ -45,6 +55,19 @@ A caderneta do campo, copiada como foi anotada, sem colunas, porque quem anota n
 24/02 06h40  quadra 5  22,0 brix  IPT 56  bagas murchas na face oeste
 24/02 07h05  decisão: colher 3 e 5 hoje, 7 amanhã cedo
 ```
+
+Listing: A caderneta de campo na manhã de 24 de fevereiro
+
+A decisão daquela manhã, desenhada:
+
+```mermaid
+flowchart LR
+  Chuva[Chuva anunciada para as 15h] --> Leitura[IPT 58 nas quadras 3 e 5]
+  Leitura --> Colher[Colher 3 e 5 no dia 24]
+  Leitura --> Esperar[Colher 7 no dia 25]
+```
+
+Figure: A decisão de colheita do dia 24
 
 Colhemos com IPT 58 e não com os 62 de [[Índice de Polifenóis Totais#^faixa-de-guarda]]. ^decisao-2026
 
@@ -76,7 +99,11 @@ A remontagem do dia 26 foi feita por calendário, e não pela curva,[^caderneta]
 
 A perda de estrutura estimada foi de $4\%$ sobre a média das três safras anteriores, calculada como
 
-$$P = 1 - \frac{IPT_{colheita}}{IPT_{alvo}}$$
+$$
+P = 1 - \frac{IPT_{colheita}}{IPT_{alvo}}
+$$
+
+Equation: Perda de estrutura em relação ao alvo
 
 # O que tentamos escrever e não deu
 

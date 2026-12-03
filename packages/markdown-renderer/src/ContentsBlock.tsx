@@ -1,5 +1,5 @@
 /**
- * A note's contents drawn (`SPEC.md` §7.17, #173, #175): the lists a `contents` block, or the
+ * A note's contents drawn (`SPEC.md` §7.17, #173, #175, #184): the lists a `contents` block, or the
  * host's settings, resolve to, in the medium the note is drawn for, and the line under a figure or
  * a table that a list of figures or of tables leads to.
  *
@@ -20,8 +20,8 @@ import type { Nodes as MdastNodes } from 'mdast';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import { useHost, type KeptFile } from './host.js';
 import { InPageAnchor } from './InPageAnchor.js';
-import { samePlan, type ContentsList, type ContentsMedium, type ContentsPlace, type ContentsPlan } from './contents.js';
-import type { AttachmentItem, FigureItem, NoteItems, OutlineHeading, OutlineNode, TableEntry } from './outline.js';
+import { CONTENTS_LISTS, samePlan, type ContentsList, type ContentsMedium, type ContentsPlace, type ContentsPlan } from './contents.js';
+import type { AttachmentItem, CaptionedEntry, FigureItem, ItemKind, NoteItems, OutlineHeading, OutlineNode, TableEntry } from './outline.js';
 import { appendixId } from './appendices.js';
 
 /** What each `contents` block of a note draws, by medium. */
@@ -57,7 +57,7 @@ export const EMBEDDED: ContentsScope = { kind: 'embedded' };
 
 /** The media each kind is listed in, over every plan a note draws. */
 export function listedIn(plans: readonly BlockPlans[]): ListedIn {
-  const kinds: ContentsList[] = ['headings', 'figures', 'tables', 'attachments'];
+  const kinds: readonly ContentsList[] = CONTENTS_LISTS;
   const has = (medium: ContentsMedium, kind: ContentsList) => plans.some((plan) => plan[medium]?.lists.some((list) => list.kind === kind) ?? false);
   return Object.fromEntries(kinds.map((kind) => [kind, { screen: has('screen', kind), print: has('print', kind) }])) as unknown as ListedIn;
 }
@@ -158,6 +158,16 @@ function TableLabel({ table }: { table: TableEntry }) {
   return <>{table.title ?? ''}</>;
 }
 
+/**
+ * What names a figure (#175, #184): its `Figure:` caption, else an image's title, its file's
+ * description or its name; a diagram with no caption, nothing beyond its number.
+ */
+function FigureLabel({ figure }: { figure: FigureItem }) {
+  if (figure.caption) return <>{inlines(figure.caption)}</>;
+  if (figure.diagram) return null;
+  return <FileLabel name={figure.name} title={figure.title} />;
+}
+
 function Figures({ figures }: { figures: readonly FigureItem[] }) {
   const { strings } = useHost();
   return (
@@ -165,7 +175,29 @@ function Figures({ figures }: { figures: readonly FigureItem[] }) {
       {figures.map((figure) => (
         <li key={figure.id} className="contents-item">
           <InPageAnchor href={`#${figure.id}`} className="contents-entry">
-            <span className="contents-number">{strings.figureNumber(figure.number)}</span> <FileLabel name={figure.name} title={figure.title} />
+            <span className="contents-number">{strings.figureNumber(figure.number)}</span>
+            {(figure.caption || !figure.diagram) && (
+              <>
+                {' '}
+                <FigureLabel figure={figure} />
+              </>
+            )}
+          </InPageAnchor>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The listings or the equations (#184): each its number and its caption, or its number alone. */
+function Captioned({ items, number }: { items: readonly CaptionedEntry[]; number: (number: number) => string }) {
+  return (
+    <ol className="contents-entries">
+      {items.map((item) => (
+        <li key={item.id} className="contents-item">
+          <InPageAnchor href={`#${item.id}`} className="contents-entry">
+            <span className="contents-number">{number(item.number)}</span>
+            {item.caption && <> {inlines(item.caption)}</>}
           </InPageAnchor>
         </li>
       ))}
@@ -216,12 +248,16 @@ function ContentsNav({ plan, medium }: { plan: ContentsPlan; medium: ContentsMed
     headings: strings.contentsHeadings,
     figures: strings.contentsFigures,
     tables: strings.contentsTables,
+    listings: strings.contentsListings,
+    equations: strings.contentsEquations,
     attachments: strings.contentsAttachments,
   };
   const entries: Record<ContentsList, number> = {
     headings: scope.headings.length,
     figures: scope.items.figures.length,
     tables: scope.items.tables.length,
+    listings: scope.items.listings.length,
+    equations: scope.items.equations.length,
     attachments: scope.items.attachments.length,
   };
   const lists = plan.lists.filter((list) => entries[list.kind] > 0);
@@ -238,6 +274,8 @@ function ContentsNav({ plan, medium }: { plan: ContentsPlan; medium: ContentsMed
             {list.kind === 'headings' && <Headings branches={branches(scope.headings, list.depth)} />}
             {list.kind === 'figures' && <Figures figures={scope.items.figures} />}
             {list.kind === 'tables' && <Tables tables={scope.items.tables} appendices={scope.appendices} />}
+            {list.kind === 'listings' && <Captioned items={scope.items.listings} number={strings.listingNumber} />}
+            {list.kind === 'equations' && <Captioned items={scope.items.equations} number={strings.equationNumber} />}
             {list.kind === 'attachments' && <Attachments attachments={scope.items.attachments} />}
           </section>
         );
@@ -246,16 +284,21 @@ function ContentsNav({ plan, medium }: { plan: ContentsPlan; medium: ContentsMed
   );
 }
 
+/** The list each kind of item is listed in. */
+const LIST_OF: Readonly<Record<ItemKind, ContentsList>> = { figure: 'figures', table: 'tables', listing: 'listings', equation: 'equations' };
+
 /**
- * The line under a figure or a table (#175): a table's `Table:` caption, always, without its
- * keyword; and the item's number, with a figure's label, in each medium where the note lists that
- * kind, and nowhere else, so a note with no list draws its images and tables as before.
+ * The line under a figure, a table, a listing or an equation (#175, #184): its caption, always,
+ * without its keyword; and the item's number in each medium where the note lists that kind, and
+ * nowhere else, so a note with no list draws its items as before. An image with no caption is the
+ * one drawn `inline`, in its paragraph, with what names it after its number; any other item with
+ * none has its number alone.
  */
-export function Caption({ kind, number, children }: { kind: 'figure' | 'table'; number: number | null; children?: ReactNode }) {
+export function Caption({ kind, number, inline = false, children }: { kind: ItemKind; number: number | null; inline?: boolean; children?: ReactNode }) {
   const scope = useContext(ContentsContext);
   const { strings } = useHost();
   const note = scope?.kind === 'note' ? scope : null;
-  const listed = note && number !== null ? note.listed[kind === 'figure' ? 'figures' : 'tables'] : { screen: false, print: false };
+  const listed = note && number !== null ? note.listed[LIST_OF[kind]] : { screen: false, print: false };
   const media: (ContentsMedium | null)[] = note?.printing
     ? listed.print
       ? [null]
@@ -264,30 +307,31 @@ export function Caption({ kind, number, children }: { kind: 'figure' | 'table'; 
       ? [null]
       : [...(listed.screen ? ['screen' as const] : []), ...(listed.print ? ['print' as const] : [])];
   const written = Array.isArray(children) ? children.length > 0 : children !== undefined && children !== null && children !== '';
-  if (kind === 'table') {
-    if (!written && media.length === 0) return null;
-    const label = strings.tableNumber(number ?? 0);
+  if (kind === 'figure' && inline) {
+    if (media.length === 0 || number === null || !note) return null;
+    const figure = note.items.figures.find((each) => each.number === number);
     return (
-      <p className="table-caption" data-media={!written && media.length === 1 && media[0] ? media[0] : undefined}>
+      <>
         {media.map((medium) => (
-          <span key={medium ?? 'all'} className="caption-number" data-media={medium ?? undefined}>
-            {label}
-            {written ? ' ' : ''}
+          <span key={medium ?? 'all'} className="figure-caption" data-media={medium ?? undefined}>
+            <span className="caption-number">{strings.figureNumber(number)}</span> {figure && <FigureLabel figure={figure} />}
           </span>
         ))}
-        {children}
-      </p>
+      </>
     );
   }
-  if (media.length === 0 || number === null || !note) return null;
-  const figure = note.items.figures.find((each) => each.number === number);
+  if (!written && media.length === 0) return null;
+  const numbers = { figure: strings.figureNumber, table: strings.tableNumber, listing: strings.listingNumber, equation: strings.equationNumber };
+  const label = numbers[kind](number ?? 0);
   return (
-    <>
+    <p className={`${kind}-caption`} data-media={!written && media.length === 1 && media[0] ? media[0] : undefined}>
       {media.map((medium) => (
-        <span key={medium ?? 'all'} className="figure-caption" data-media={medium ?? undefined}>
-          <span className="caption-number">{strings.figureNumber(number)}</span> {figure && <FileLabel name={figure.name} title={figure.title} />}
+        <span key={medium ?? 'all'} className="caption-number" data-media={medium ?? undefined}>
+          {label}
+          {written ? ' ' : ''}
         </span>
       ))}
-    </>
+      {children}
+    </p>
   );
 }

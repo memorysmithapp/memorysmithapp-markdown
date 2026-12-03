@@ -20,7 +20,7 @@ import { splitEmbeds } from '../embeds.js';
 import { embedsFile } from '../embed-target.js';
 import { STYLE_KEYS, type NoteStyle } from '../note-style.js';
 import { wikilinkAddress } from '../wikilink-address.js';
-import { CAPTION, planItems, planOutline } from '../outline.js';
+import { CAPTION_KEYWORDS, CAPTIONS, planItems, planOutline, type ItemKind } from '../outline.js';
 import type { Span } from './analyze.js';
 import { useKeptFiles } from '../kept-files.js';
 import { readContents, resolveBlock, type ContentsPlan } from '../contents.js';
@@ -1052,37 +1052,44 @@ export function TableBlock({ view, from, to, caption = null }: { view: EditorVie
   );
 }
 
-/** A caption as its field shows it: its paragraph without its keyword, its lines joined (#175, #182). */
-export function captionText(source: string, caption: Span): string {
-  return source.slice(caption.from, caption.to).replace(CAPTION, '').replace(/[ \t]*\n[ \t]*/g, ' ').trim();
+/** A caption as its field shows it: its paragraph without its keyword, its lines joined (#175, #182, #184). */
+export function captionText(source: string, caption: Span, kind: ItemKind = 'table'): string {
+  return source.slice(caption.from, caption.to).replace(CAPTIONS[kind], '').replace(/[ \t]*\n[ \t]*/g, ' ').trim();
 }
 
 /**
- * The changes that set the caption of the table that ends at `end`, whose `Table:` paragraph is
- * `caption` or none: written after a blank line, rewritten, or taken out with that line when empty.
+ * The changes that set the caption of the item of a kind that ends at `end`, whose caption paragraph
+ * is `caption` or none: written after a blank line with its kind's keyword, rewritten, or taken out
+ * with that line when empty (#175, #184).
  */
-export function setTableCaption(source: string, end: number, caption: Span | null, text: string): TextChange[] {
+export function setCaption(source: string, end: number, caption: Span | null, text: string, kind: ItemKind = 'table'): TextChange[] {
   const at = end > 0 && source[end - 1] === '\n' ? end - 1 : end;
-  const written = text.trim() === '' ? '' : `\n\nTable: ${text.trim()}`;
-  if (caption) return captionText(source, caption) === text.trim() ? [] : [{ from: at, to: caption.to, insert: written }];
+  const written = text.trim() === '' ? '' : `\n\n${CAPTION_KEYWORDS[kind]} ${text.trim()}`;
+  if (caption) return captionText(source, caption, kind) === text.trim() ? [] : [{ from: at, to: caption.to, insert: written }];
   return written ? [{ from: at, to: at, insert: written }] : [];
 }
 
+/** The changes that set a table's caption (#175). */
+export function setTableCaption(source: string, end: number, caption: Span | null, text: string): TextChange[] {
+  return setCaption(source, end, caption, text, 'table');
+}
+
 /**
- * The field under every table that writes its caption, empty when it has none, so the author never
- * types `Table:` (#175); the paragraph itself is drawn by the table's block, as this field (#182).
+ * The field under every table, diagram, listing, equation and image figure that writes its caption,
+ * empty when it has none, so the author never types its keyword (#175, #184); the paragraph itself
+ * is drawn as this field (#182).
  */
-function CaptionField({ view, end, caption }: { view: EditorView; end: number; caption: Span | null }) {
+function CaptionField({ view, end, caption, kind = 'table' }: { view: EditorView; end: number; caption: Span | null; kind?: ItemKind }) {
   const { strings } = useHost();
-  const written = caption ? captionText(view.state.doc.sliceString(0, view.state.doc.length, '\n'), caption) : '';
+  const written = caption ? captionText(view.state.doc.sliceString(0, view.state.doc.length, '\n'), caption, kind) : '';
   const [value, setValue] = useState(written);
   useEffect(() => setValue(written), [written]);
   const commit = (): void => {
     const now = view.state.doc.sliceString(0, view.state.doc.length, '\n');
-    write(view, setTableCaption(now, end, caption, value));
+    write(view, setCaption(now, end, caption, value, kind));
   };
   return (
-    <label className="edit-table-caption" data-ms-control="">
+    <label className="edit-table-caption" data-ms-control="" data-kind={kind}>
       <span>{strings.editor.tableCaption}</span>
       <input
         className="edit-attach-input"
@@ -1097,6 +1104,27 @@ function CaptionField({ view, end, caption }: { view: EditorView; end: number; c
         }}
       />
     </label>
+  );
+}
+
+/**
+ * The caption field of a diagram, a listing, an equation or an image figure in edit mode (#184),
+ * drawn in place of its caption paragraph or, with none, under the item. An embed is a figure only
+ * when the host says its file is an image, which is when the field is drawn under it; under any other
+ * embed the paragraph it stands in for, `source`, is drawn as the text it is.
+ */
+export function ItemCaption({ view, end, caption, kind, embed, source = '' }: { view: EditorView; end: number; caption: Span | null; kind: ItemKind; embed: string | null; source?: string }) {
+  const host = useHost();
+  const names = useMemo(() => (embed !== null && host.keeps(embed) ? [embed] : []), [embed, host.keeps]);
+  const files = useKeptFiles(host, names);
+  if (embed !== null) {
+    const file = host.fileOf && names.length > 0 ? files.get(embed) : null;
+    if (!file?.mimeType.startsWith('image/')) return source.trim() ? <Snippet text={source.trim()} /> : null;
+  }
+  return (
+    <div className="edit-item-caption">
+      <CaptionField view={view} end={end} caption={caption} kind={kind} />
+    </div>
   );
 }
 

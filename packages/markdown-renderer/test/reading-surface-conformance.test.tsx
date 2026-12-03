@@ -90,6 +90,21 @@ const EXPECTED: Record<string, (html: string) => void> = {
     expect(html).toContain('<p class="table-caption">Previsão de despesas para 2027</p>');
     expect(html).not.toContain('Table:');
   },
+  // The captions of a figure — a diagram or an image — a listing and an equation (#184): each under
+  // its item, without its keyword, with nothing listing them.
+  'figure-caption': (html) => {
+    expect(html).toContain('<p class="figure-caption">Fluxo de aprovação</p>');
+    expect(html).toContain('<p class="figure-caption">A fachada antes da obra</p>');
+    expect(html).not.toContain('Figure:');
+  },
+  'listing-caption': (html) => {
+    expect(html).toContain('<p class="listing-caption">Consulta do saldo</p>');
+    expect(html).not.toContain('Listing:');
+  },
+  'equation-caption': (html) => {
+    expect(html).toContain('<p class="equation-caption">Equivalência entre massa e energia</p>');
+    expect(html).not.toContain('Equation:');
+  },
   // This specification's own delimiter cell (§4.1): a table, its column justified.
   'table-justified': (html) => {
     expect(html).toContain('<table>');

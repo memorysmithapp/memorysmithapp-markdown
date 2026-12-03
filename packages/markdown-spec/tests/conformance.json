@@ -2097,6 +2097,57 @@
       ]
     },
     {
+      "id": "figure-caption/a-link-in-a-caption-is-an-edge",
+      "notation": "figure-caption",
+      "markdown": "![Fachada](https://example.org/fachada.jpg)\n\nFigure: Fotografada por [[Síndico]]\n",
+      "links": [
+        { "name": "Síndico", "anchor": null }
+      ],
+      "facets": {}
+    },
+    {
+      "id": "figure-caption/a-diagram-links-only-from-its-caption",
+      "notation": "figure-caption",
+      "markdown": "```mermaid\nflowchart LR\n  A[[Proposta]] --> B\n```\n\nFigure: Fluxo descrito em [[Regimento]]\n",
+      "links": [
+        { "name": "Regimento", "anchor": null }
+      ]
+    },
+    {
+      "id": "listing-caption/a-link-in-a-caption-is-an-edge",
+      "notation": "listing-caption",
+      "markdown": "```sql\nselect 1; -- [[Not an edge]]\n```\n\nListing: Consulta pedida pelo [[Treasurer]]\n",
+      "links": [
+        { "name": "Treasurer", "anchor": null }
+      ],
+      "facets": {}
+    },
+    {
+      "id": "listing-caption/an-indented-block-is-captioned-too",
+      "notation": "listing-caption",
+      "markdown": "    select 1;\n\nListing: Consulta de [[Treasurer]]\n",
+      "links": [
+        { "name": "Treasurer", "anchor": null }
+      ]
+    },
+    {
+      "id": "equation-caption/a-link-in-a-caption-is-an-edge",
+      "notation": "equation-caption",
+      "markdown": "$$\nE = mc^2\n$$\n\nEquation: Derivada em [[Física]]\n",
+      "links": [
+        { "name": "Física", "anchor": null }
+      ],
+      "facets": {}
+    },
+    {
+      "id": "equation-caption/a-caption-with-no-blank-line-is-still-a-paragraph",
+      "notation": "equation-caption",
+      "markdown": "$$\nE = mc^2\n$$\nEquation: Derivada em [[Física]]\n",
+      "links": [
+        { "name": "Física", "anchor": null }
+      ]
+    },
+    {
       "id": "table/a-title-is-a-key",
       "notation": "table-block",
       "markdown": "---\nname: Ata\naliases: [ata]\ntags: [condomínio]\n---\n```table\ntable: despesas\ntitle: Despesas pendentes\n```\n",
@@ -2211,6 +2262,21 @@
       "markdown": "---\nname: Ata\naliases: [ata]\ntags: [condomínio]\n---\n```contents\nfigures:\n  depth: 2\n```\n\n# Abertura\n",
       "notices": [
         { "code": "contents-key-unknown", "line": 8 }
+      ]
+    },
+    {
+      "id": "contents/listings-and-equations-raise-nothing",
+      "notation": "contents-block",
+      "markdown": "---\nname: Ata\naliases: [ata]\ntags: [condomínio]\n---\n```contents\nlistings:\n  title: Consultas\nequations:\nprint:\n  listings:\n  equations:\n```\n\n# Abertura\n",
+      "notices": []
+    },
+    {
+      "id": "contents/a-depth-under-the-listings",
+      "notation": "contents-block",
+      "markdown": "---\nname: Ata\naliases: [ata]\ntags: [condomínio]\n---\n```contents\nlistings:\n  depth: 2\nequations:\n  depth: 1\n```\n\n# Abertura\n",
+      "notices": [
+        { "code": "contents-key-unknown", "line": 8 },
+        { "code": "contents-key-unknown", "line": 10 }
       ]
     },
     {
