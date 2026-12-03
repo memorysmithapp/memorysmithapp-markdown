@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-03
+
 ### Added
 
 - A `contents` block also lists the note's listings and equations, in `listings:` and `equations:` groups that take a `title`, and counts a `mermaid` diagram among the figures, in one sequence with the images (#184). A listing is a code block, fenced or indented, whose info string is not `mermaid`, `table`, `contents` or `properties`; an equation is a `$$` block on lines of its own, never `$…$` nor `$$x$$` within a line. Each kind is numbered wherever its items stand, in a callout or a list item as at the top level. A caption is the paragraph after an item, after a blank line, that starts with its kind's keyword, case folded: `Figure:`, `Listing:` or `Equation:`, as `Table:` already was. It is drawn under its item without its keyword whatever lists it, numbered where its kind is listed, and names the item in a contents, an image's before its title; without the blank line, or with another kind's keyword, the paragraph is text. A listing or an equation with no caption is listed by its number, and so is a diagram. New words: `strings.contentsListings`, `strings.contentsEquations`, `strings.listingNumber` and `strings.equationNumber`. In edit mode the *Caption* field sits under every diagram, listing, equation and image figure at the top level of the note, as under a table, and *Contents* offers the two new lists. `SPEC.md` §7.17, §2 (pandoc-crossref, and the two captions this specification originates), §3.7, §7.2 and §7.8 declare it, `spec.json` carries `figure-caption`, `listing-caption` and `equation-caption`, and the suite has eight more cases. The playground's *Safra 2026 · Serra Gaúcha* draws the five lists, and a diagram, a listing and an equation of *continuity-engineering* carry a caption.
@@ -388,7 +390,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `Quality` check 4 reads a footnote definition, `[^label]: text`, as prose instead of as a link definition pointing at its first word (#14).
 
-[unreleased]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.13.2...HEAD
+[unreleased]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.13.2...v0.14.0
 [0.13.2]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.12.1...v0.13.0
