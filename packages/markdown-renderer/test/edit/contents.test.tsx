@@ -14,7 +14,7 @@ import { readContents } from '../../src/contents.js';
 import { applyChanges } from '../../src/edit/table.js';
 import { captionText, setCaption, setTableCaption } from '../../src/edit/blocks.js';
 import { analyze, type Construct } from '../../src/edit/analyze.js';
-import { mount, type Mounted } from '../render.js';
+import { html, mount, type Mounted } from '../render.js';
 
 const FRONT = '---\nname: Ata\n---\n';
 
@@ -121,6 +121,15 @@ describe('a contents block in edit mode', () => {
     expect(nav).not.toBeNull();
     expect([...nav!.querySelectorAll('.contents-entry')].map((entry) => entry.textContent)).toEqual(['Abertura', 'Pauta']);
     expect(view.contentDOM.textContent).not.toContain('```contents');
+  });
+
+  it('lists the headings reading lists, never a style block fence or options, numbered as its style says (#185)', async () => {
+    const note = `${FRONT}\`\`\`contents\n\`\`\`\n\n# Curva\n\n:::{style}\n---\nheadings: center\nnumbering: decimal\n---\n# O que deu errado\n\n## Detalhe\n\n:::\n`;
+    const view = await open(note);
+    const nav = view.dom.querySelector('.cm-ms-block nav.contents')!;
+    expect([...nav.querySelectorAll('.contents-entry')].map((entry) => entry.textContent)).toEqual(['Curva', '1 O que deu errado', '1.1 Detalhe']);
+    const reading = html(note);
+    expect(reading).toContain('<span class="contents-number">1</span> O que deu errado');
   });
 
   it('says where it is drawn when it draws nothing here', async () => {

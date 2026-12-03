@@ -19,6 +19,7 @@ import { Transclusion } from '../Transclusion.js';
 import { splitEmbeds } from '../embeds.js';
 import { embedsFile } from '../embed-target.js';
 import { STYLE_KEYS, type NoteStyle } from '../note-style.js';
+import { findStyleBlocks, styleAt } from '../style-block.js';
 import { wikilinkAddress } from '../wikilink-address.js';
 import { CAPTION_KEYWORDS, CAPTIONS, planItems, planOutline, type ItemKind } from '../outline.js';
 import type { Span } from './analyze.js';
@@ -1603,8 +1604,15 @@ export const ICONS = {
 export function ContentsPreview({ body, ordinal }: { body: string; ordinal: number }) {
   const host = useHost();
   const file = embedsFile(host);
-  const drawn = resolveWikilinks(hideComments(body).text, (name) => wikilinkAddress(host, name), file);
-  const outline = useMemo(() => planOutline([drawn], undefined, host.queryTable !== null), [drawn, host.queryTable]);
+  // The text reading plans the outline over (#185): a style block's fences and options out, every
+  // line kept, so they are never headings, and the headings it holds numbered as its style says.
+  const styled = useMemo(() => findStyleBlocks(hideComments(body).text), [body]);
+  const drawn = resolveWikilinks(styled.text, (name) => wikilinkAddress(host, name), file);
+  const numbering = host.noteStyle.numbering ?? 'none';
+  const outline = useMemo(
+    () => planOutline([drawn], (_run, line) => styleAt(styled.blocks, line).numbering ?? numbering, host.queryTable !== null),
+    [drawn, styled, numbering, host.queryTable],
+  );
   const blocks = useMemo(
     () =>
       outline.blocks.map((source) => {

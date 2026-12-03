@@ -753,7 +753,9 @@ function build(state: EditorState): DecorationSet {
           const ordinal = contentsSeen++;
           if (!open && alone(from, to)) {
             const body = text.slice(bodyFrom);
-            block(from, to, 'diagram', `contents:${ordinal}:${source}:${headingsSignature()}`, () => createElement(ContentsPreview, { body, ordinal }));
+            // What it draws depends on the headings, and on the style blocks that number them (#185).
+            const styles = styleBlocks.map((each) => text.slice(each.open.from, each.options?.to ?? each.open.to)).join('\n');
+            block(from, to, 'diagram', `contents:${ordinal}:${source}:${headingsSignature()}:${styles}`, () => createElement(ContentsPreview, { body, ordinal }));
             break;
           }
         }
