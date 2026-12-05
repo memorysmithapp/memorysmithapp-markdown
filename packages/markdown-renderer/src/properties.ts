@@ -34,7 +34,7 @@ export interface PropertyEntry {
 export interface NoteProperties {
   /**
    * The name of the note: `name:` when it is a single text value (§6.5) that carries none of
-   * `#`, `[`, `]` and `|` (§5.3), else `null`.
+   * `#`, `[`, `]` and `|` and that a person can read (§5.3), else `null`.
    */
   readonly name: string | null;
   /** Every other entry, in the order written. */
@@ -43,6 +43,16 @@ export interface NoteProperties {
 
 /** The four delimiters of the form that addresses a note: a name carrying one is no name (§5.3). */
 const UNADDRESSABLE = /[#[\]|]/;
+
+/**
+ * A name nobody can read is no name either (§5.3): one with a control character, one with a
+ * control of the direction of text, which draws the rest reversed, or one with no character a
+ * person sees once white space and invisible format characters are set aside.
+ */
+// eslint-disable-next-line no-control-regex
+const UNREADABLE = /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u;
+const readable = (value: string): boolean =>
+  !UNREADABLE.test(value) && value.replace(/[\p{Cf}\p{Z}\s]/gu, '') !== '';
 
 /** Above this a single value is prose rather than a category (§6.3). */
 const CATEGORY_CEILING = 40;
@@ -147,7 +157,7 @@ export function readProperties(markdown: string): NoteProperties {
       // does one carrying a delimiter of the form that addresses it (§5.3). The subset has no
       // comments (§6.2): `name: Incident #4711` is that whole value, and it carries a `#`.
       const value = items === null ? unquote(raw) : '';
-      name = value.length > 0 && !UNADDRESSABLE.test(value) ? value : null;
+      name = value.length > 0 && !UNADDRESSABLE.test(value) && readable(value) ? value : null;
       continue;
     }
     // A list written with no item, `[]`, is an empty value, never a list (§6.3).

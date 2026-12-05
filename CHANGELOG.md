@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **A note whose name nobody can read has no name** (§5.3): a `name:` with no character a person sees — a zero-width space alone —, with a control character, or with a control of the direction of text, which drew one name as another, is reported as unnamed, as a name carrying `#`, `[`, `]` or `|` already was. The joiner of an emoji is kept. The renderer reads it so, and the conformance suite has a case for each (#189).
+
 ## [0.14.0] - 2026-12-03
 
 ### Added
