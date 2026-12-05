@@ -274,7 +274,7 @@
       "reader": "links",
       "syntax": "name: Lei 14.133",
       "example": "---\nname: Lei 14.133\n---\n\n# The general rule\n",
-      "effect": "The name of a note is the `name:` of its frontmatter, a single text value of any length: the title the page shows and the key every link resolves against, trimmed and compared case-exact after Unicode NFC. A note whose frontmatter states none, states one of another shape, or states one carrying `#`, `[`, `]` or `|` — the delimiters of a link — has no name: it exists, it renders, it links outward and it is searchable, no link can reach it, and that is reported rather than passed over in silence.",
+      "effect": "The name of a note is the `name:` of its frontmatter, a single text value of any length: the title the page shows and the key every link resolves against, trimmed and compared case-exact after Unicode NFC. A note whose frontmatter states none, states one of another shape, or states one carrying `#`, `[`, `]` or `|` — the delimiters of a link —, or states one nobody can read — no character a person sees, a control character, or a control of the direction of text — has no name: it exists, it renders, it links outward and it is searchable, no link can reach it, and that is reported rather than passed over in silence.",
       "spec": "5.3"
     },
     {
