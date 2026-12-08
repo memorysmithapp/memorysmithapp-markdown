@@ -695,6 +695,36 @@
       "name": null
     },
     {
+      "id": "name/an-invisible-name-is-no-name",
+      "notation": "note-name",
+      "markdown": "---\nname: \"\u200b\"\n---\n\nNothing to read in the name.\n",
+      "name": null
+    },
+    {
+      "id": "name/white-space-and-format-characters-alone-are-no-name",
+      "notation": "note-name",
+      "markdown": "---\nname: \"\u00a0\u2060\u200b\"\n---\n\nNothing to read in the name.\n",
+      "name": null
+    },
+    {
+      "id": "name/a-control-character-in-a-name-is-no-name",
+      "notation": "note-name",
+      "markdown": "---\nname: Lei\u0007 14.133\n---\n\nThe general rule.\n",
+      "name": null
+    },
+    {
+      "id": "name/a-turn-of-the-text-direction-in-a-name-is-no-name",
+      "notation": "note-name",
+      "markdown": "---\nname: Contrato \u202efdp.exe\n---\n\nIt draws as another name.\n",
+      "name": null
+    },
+    {
+      "id": "name/an-emoji-joined-by-a-zero-width-joiner-is-a-name",
+      "notation": "note-name",
+      "markdown": "---\nname: fam\u00edlia \ud83d\udc68\u200d\ud83d\udc69\n---\n\nThe family.\n",
+      "name": "fam\u00edlia \ud83d\udc68\u200d\ud83d\udc69"
+    },
+    {
       "id": "frontmatter/a-hash-is-part-of-the-value-and-opens-no-comment",
       "notation": "frontmatter-enum",
       "markdown": "---\nname: Note\nstatus: draft # to review\n---\n\nBody.",
