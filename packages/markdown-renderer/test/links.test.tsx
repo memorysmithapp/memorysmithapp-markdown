@@ -263,4 +263,10 @@ describe('a note that fetches from another site says so', () => {
   it('leaves the disclosure to a host that turns the notice off', () => {
     expect(html('![a](https://example.org/a.png)', { remoteNotice: false })).not.toContain('remote-notice');
   });
+
+  it('asks for each remote image without the address of the page', () => {
+    const out = html('![a](https://example.org/a.png)\n\n![b|120](https://cdn.example.net/b.png "B")');
+    expect(out.match(/<img [^>]*>/g)?.every((img) => img.includes('referrerPolicy="no-referrer"'))).toBe(true);
+    expect(out.match(/<img /g)).toHaveLength(2);
+  });
 });

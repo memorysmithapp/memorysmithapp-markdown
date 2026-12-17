@@ -14,11 +14,11 @@ import {
 } from 'react';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import ReactMarkdown from 'react-markdown';
-import rehypeKatex from 'rehype-katex';
 import { followable } from './address.js';
 import { CopyButton } from './CopyButton.js';
 import { fileAddress, fileKind, formatBytes, opensInBrowser, rendersAs } from './file-types.js';
-import { keptImageName } from './kept-image.js';
+import { decodeLeniently, keptImageName } from './kept-image.js';
+import { rehypeMath } from './rehype-math.js';
 import { highlightLanguage, highlightTree, languageToLoad, loadGrammar } from './highlight.js';
 import { DataTable } from './DataTable.js';
 import { isTableBlock, readTableBlock } from './table-block.js';
@@ -115,7 +115,9 @@ export function MarkdownImage({ alt, node: _node, ...rest }: WithNode<ImgHTMLAtt
   if (name !== null) return <Attachment name={name} size={read} description={read.description} title={rest.title} />;
   // The description is the hover hint too, so a person who sees the picture can read it (#109); a title written wins.
   const title = rest.title || read.description || undefined;
-  return <img {...rest} alt={read.description} title={title} {...sizedAttributes(read)} />;
+  // A remote image is asked for without the page's address (§7.10): the host it names learns what
+  // the request itself carries, never which note, notebook or page it was drawn on.
+  return <img {...rest} alt={read.description} title={title} {...sizedAttributes(read)} referrerPolicy="no-referrer" />;
 }
 
 /**
@@ -273,7 +275,7 @@ export function MarkdownAnchor({ href, children, node: _node, ...rest }: WithNod
      * pipe is no name anyway (§5.3), so the last one is the separator or
      * there is none.
      */
-    const address = decodeURIComponent(href.slice('attachment:'.length));
+    const address = decodeLeniently(href.slice('attachment:'.length));
     const at = address.lastIndexOf('|');
     const measured = at === -1 ? null : readDimensions(address.slice(at + 1));
     const name = measured ? address.slice(0, at) : address;
@@ -667,7 +669,7 @@ export function Markdown({ children, source, onToggleTask, taskSave, writable = 
         // notebook is written by several people and by agents (§7.9).
         // A formula KaTeX cannot typeset shows its source, never an error (§7.8).
         rehypePlugins={[
-          [rehypeKatex, { throwOnError: false }],
+          rehypeMath,
           ...(footnotes === undefined
             ? []
             : footnotes === 'section'

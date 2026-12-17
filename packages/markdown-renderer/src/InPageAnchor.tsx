@@ -1,4 +1,5 @@
 import type { AnchorHTMLAttributes, MouseEvent } from 'react';
+import { decodeLeniently } from './kept-image.js';
 
 /**
  * A link to a place in the same note: a footnote and its way back (§7.12), an entry of a contents
@@ -30,7 +31,7 @@ export function InPageAnchor({ href, children, ...rest }: AnchorHTMLAttributes<H
 
 /** The element a link to `#id` drawn at `link` lands on, in the note or the embed it is drawn in. */
 export function inPageTarget(link: Element, href: string): HTMLElement | null {
-  const id = decodeURIComponent(href.slice(1));
+  const id = decodeLeniently(href.slice(1));
   // The note is the root `NoteBody` draws, since a footnote's way back may cross runs; inside an
   // embed it is the embed's own run. A match inside an embed answers only a link inside that same embed.
   const embed = link.closest('.embed');

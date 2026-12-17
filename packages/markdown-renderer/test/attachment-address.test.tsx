@@ -53,3 +53,12 @@ describe('the dimension survives the parser, and the name arrives whole', () => 
     expect(nameShown(render('[x](attachment:engelbart.jpg|grande)'))).toBe('engelbart.jpg|grande');
   });
 });
+
+describe('an escape written wrong in the address', () => {
+  it('is drawn as written, and the note still opens', () => {
+    expect(nameShown(render('[x](attachment:%E0%A4)'))).toBe('%E0%A4');
+    expect(nameShown(render('[x](attachment:100%)'))).toBe('100%');
+    expect(nameShown(render('[x](attachment:%ZZ.pdf)'))).toBe('%ZZ.pdf');
+    expect(nameShown(render('[x](attachment:caf%C3%A9-%E0.pdf)'))).toBe('café-%E0.pdf');
+  });
+});

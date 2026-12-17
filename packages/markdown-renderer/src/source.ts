@@ -136,8 +136,14 @@ const WIKILINK = /(!)?\[\[([^\]|]+?)(?:\|([^\]]+?))?\]\]/g;
  * in MemorySmith's architecture. For the same reason a fence is accepted
  * after whatever its list item or block quote puts in front of it, and a code
  * span is not followed across a line break.
+ *
+ * Every run of blanks in the prefix belongs to exactly one part of the pattern:
+ * the blanks after a `>` or a list marker are read by the next repetition or by
+ * the last `[ \t]*`, never by either, so a line that holds no fence fails in
+ * time linear in its length. A pattern that let a blank after `>` be read two
+ * ways took seconds over a line of twenty-odd `> ` and doubled with each pair.
  */
-const CONTAINER = String.raw`(?:[ \t]*(?:>[ \t]?|(?:[-*+]|\d{1,9}[.)])[ \t]+))*[ \t]*`;
+const CONTAINER = String.raw`(?:[ \t]*(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t])))*[ \t]*`;
 const OPENING_FENCE = new RegExp(`^(${CONTAINER})(\`{3,}|~{3,})(.*?)\r?$`);
 const CLOSING_FENCE = new RegExp(`^${CONTAINER}(\`{3,}|~{3,})[ \t]*\r?$`);
 

@@ -24,8 +24,12 @@ import { commentRegions, fenceRegions } from './source.js';
  * other box. Counting the quoted boxes on both sides — the text the parser saw
  * and the text the host writes — is what keeps the ordinal of every box its
  * own.
+ *
+ * The blanks after a `>` are read only by the `[ \t]*` that follows, so a line
+ * of quote markers with no task item fails in linear time (see `CONTAINER` in
+ * `source.ts`).
  */
-const TASK = /^(?:[ \t]*>[ \t]?)*[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[([ xX])\]/gm;
+const TASK = /^(?:[ \t]*>)*[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[([ xX])\]/gm;
 
 /**
  * Blanks out fenced blocks and comments while keeping every offset intact. A task item

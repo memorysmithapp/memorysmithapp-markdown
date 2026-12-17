@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-16
+
+### Changed
+
+- `scripts/setup-repo.sh` turns private vulnerability reporting on, and reports it already in place when it is, so a repository it sets up has the channel `SDLC.md` §2.1 names (#194). `README.md`, `ARCHITECTURE.md` §4 and `AGENTS.md` §6 list it among the settings the script applies.
+- `SDLC.md` §2.1, §4, §5 and §9, `AGENTS.md` §4 and `ARCHITECTURE.md` §4: a security finding is a draft private Security Advisory, never an issue, as MemorySmith's own SDLC §2.1 says (#192). It enters a cycle by the owner's go-ahead written in it and by its GHSA identifier in the description of the version's milestone; its fix lands on that milestone's release branch, under `Security`, citing neither an issue nor the advisory; and it is closed, not published, once a released version carries the fix. A vulnerability of a dependency that `pnpm audit` reports is one too, one advisory per dependency to bring up. The repository's private vulnerability reporting, through which a report from outside opens such a draft, is now on.
+
+### Security
+
+- A note whose lines nest many block quotes opens at once, and `diagnose` reports on it at once. The time to find where its code is, and to count its task boxes, grew with each level of nesting on a line, until the page that drew the note stopped answering.
+- A note whose attachment link, or a link to a place in the note, carries a percent escape written wrong opens, and draws that part of the address as written. Such a link stopped the whole note from opening, and every note that embeds it with it; a link to a place in the note did nothing when followed.
+- An image of a note that names another site is asked for without the address of the page it is drawn on, so that site no longer learns which note, notebook or page showed it. It still learns what any request carries, as the notice under the note says (`PRD.md` RN-RENDER-007).
+- The formulas of a note are typeset with the KaTeX the host installed, the peer dependency at `^0.18.5`, and never with trust granted. They were typeset with the KaTeX 0.16 that `rehype-katex` brought, which the host never chose and which lacks the fixes of 0.18; `rehype-katex` is no longer a dependency, and a note draws as it did ([ADR-010](docs/ARCHITECTURE.md#adr-010-the-renderer-typesets-with-the-hosts-katex)). The math inside a diagram's labels is still typeset by Mermaid's own KaTeX.
+- The workspace takes the fixed releases of the dependencies it locks: DOMPurify 3.5.1, with which Mermaid sanitizes the labels of a diagram; Vite 6.4.6, which serves the playground; Vitest 4.1.12, which runs the tests, with the Tinypool and the Vite it brings; ws 8.23.2, under jsdom; and semver 6.3.2, under the playground's Babel. A host keeps its own lockfile: Mermaid's range admits DOMPurify 3.5.1, and a host takes it there.
+
 ## [0.15.0] - 2026-12-05
 
 ### Changed
@@ -397,6 +412,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `Quality` check 4 reads a footnote definition, `[^label]: text`, as prose instead of as a link definition pointing at its first word (#14).
 
 [unreleased]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.14.0...HEAD
+[0.15.1]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.13.2...v0.14.0
 [0.13.2]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.13.1...v0.13.2

@@ -97,7 +97,7 @@ describe('an image that names a kept file', () => {
 
   it('leaves a remote image as it was, an image of its address', () => {
     expect(images(html('![Remota|300](https://example.org/curva-2026.png)', host))).toEqual([
-      '<img src="https://example.org/curva-2026.png" alt="Remota" title="Remota" width="300"/>',
+      '<img src="https://example.org/curva-2026.png" alt="Remota" title="Remota" width="300" referrerPolicy="no-referrer"/>',
     ]);
   });
 });

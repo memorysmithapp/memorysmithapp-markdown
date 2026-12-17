@@ -233,6 +233,25 @@ describe('mathematics', () => {
     expect(out).toContain('e o texto segue');
     expect(out).toContain('katex-error');
   });
+
+  it('typesets with the KaTeX the host installed, the peer dependency', async () => {
+    const { createRequire } = await import('node:module');
+    const { readFileSync } = await import('node:fs');
+    const { dirname, join } = await import('node:path');
+    const { fileURLToPath } = await import('node:url');
+    const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+    const fromRenderer = createRequire(join(root, 'src', 'rehype-math.ts'));
+    const version: string = JSON.parse(readFileSync(fromRenderer.resolve('katex/package.json'), 'utf8')).version;
+    const peer: string = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).peerDependencies.katex;
+    expect(version.split('.').slice(0, 2).join('.')).toBe(peer.replace(/^\^/, '').split('.').slice(0, 2).join('.'));
+    expect(html('$x$')).toContain(`<annotation encoding="application/x-tex">x</annotation>`);
+  });
+
+  it('grants a formula no trust: a link or an image written in it is not drawn as one', () => {
+    const out = html('$\\href{https://example.org}{x}$ e $\\includegraphics{https://example.org/a.png}$');
+    expect(out).not.toContain('href="https://example.org"');
+    expect(out).not.toContain('<img');
+  });
 });
 
 describe('the dollar rule', () => {

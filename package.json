@@ -1,6 +1,6 @@
 {
   "name": "@memorysmithapp/markdown",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "private": true,
   "description": "The MemorySmith Markdown Specification and a React renderer that draws a note as MemorySmith does.",
   "license": "MIT",
@@ -19,7 +19,7 @@
     "@types/node": "^24.0.0",
     "jsdom": "^26.1.0",
     "typescript": "5.9.3",
-    "vitest": "3.2.7"
+    "vitest": "4.1.12"
   },
   "packageManager": "pnpm@12.11.2"
 }
