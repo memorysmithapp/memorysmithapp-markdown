@@ -261,6 +261,9 @@ function NoteView({
    *
    * It appears only where it is true, naming the hosts, because a notice on
    * every note would be a thing to scroll past rather than a thing to read.
+   * What the request carries is the least the browser sends: `MarkdownImage`
+   * draws every remote image with `referrerPolicy="no-referrer"`, so the host
+   * is not told the address of the page either.
    */
   const hosts = resolved.remoteNotice ? remoteImageHosts(body) : [];
 

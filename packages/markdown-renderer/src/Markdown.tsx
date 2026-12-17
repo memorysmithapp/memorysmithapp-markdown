@@ -115,7 +115,9 @@ export function MarkdownImage({ alt, node: _node, ...rest }: WithNode<ImgHTMLAtt
   if (name !== null) return <Attachment name={name} size={read} description={read.description} title={rest.title} />;
   // The description is the hover hint too, so a person who sees the picture can read it (#109); a title written wins.
   const title = rest.title || read.description || undefined;
-  return <img {...rest} alt={read.description} title={title} {...sizedAttributes(read)} />;
+  // A remote image is asked for without the page's address (§7.10): the host it names learns what
+  // the request itself carries, never which note, notebook or page it was drawn on.
+  return <img {...rest} alt={read.description} title={title} {...sizedAttributes(read)} referrerPolicy="no-referrer" />;
 }
 
 /**
