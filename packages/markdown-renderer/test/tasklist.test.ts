@@ -68,6 +68,14 @@ describe('a box inside a block quote, which is where a callout keeps its checkli
     expect(toggleTaskAt(quoted, 2)).toBe(quoted.replace('> > - [x] deeper', '> > - [ ] deeper'));
     expect(toggleTaskAt(quoted, 3)).toBe(quoted.replace('- [ ] after', '- [x] after'));
   });
+
+  it('is looked for in time linear in the line, however deep the quote', () => {
+    const quotes = '> '.repeat(5000);
+    const started = performance.now();
+
+    expect(taskBoxes(`${quotes}x\n${quotes}- [ ] deep`)).toHaveLength(1);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
 });
 
 describe('toggling one box', () => {

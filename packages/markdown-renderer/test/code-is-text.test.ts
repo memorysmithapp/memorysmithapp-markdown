@@ -16,7 +16,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { resolveWikilinks } from '../src/source.js';
+import { codeRegions, resolveWikilinks } from '../src/source.js';
 import { demoteEmbeds, splitEmbeds } from '../src/embeds.js';
 
 const resolve = (name: string): string | null => (name === 'Target' ? '/v/a/target' : null);
@@ -71,5 +71,17 @@ describe('an embed written inside code is an example of one', () => {
     const segments = splitEmbeds('Write `![[Target]]`, and here it is:\n\n![[Target]]\n');
 
     expect(segments.filter((segment) => segment.kind === 'embed')).toHaveLength(1);
+  });
+});
+
+describe('a line of nested quote markers', () => {
+  it('is read in time linear in its length, fence or no fence', () => {
+    const quotes = '> '.repeat(5000);
+    const started = performance.now();
+
+    expect(codeRegions(`${quotes}x\n${quotes}x \` y`)).toHaveLength(0);
+    expect(codeRegions(`${quotes}\`\`\`\n${quotes}[[Inside]]\n${quotes}\`\`\`\n`)).toHaveLength(1);
+    expect(codeRegions('> - 1. ```\n> -    x\n> - 1. ```\n')).toHaveLength(1);
+    expect(performance.now() - started).toBeLessThan(500);
   });
 });
