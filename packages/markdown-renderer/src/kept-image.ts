@@ -30,8 +30,11 @@ export function keptImageName(destination: string): string | null {
   return decodeLeniently(segments[segments.length - 1] ?? '').normalize('NFC');
 }
 
-/** Percent-decodes every escape that is one, and leaves the rest as written (§5.2, step 5). */
-function decodeLeniently(text: string): string {
+/**
+ * Percent-decodes every escape that is one, and leaves the rest as written (§5.2, step 5).
+ * Never throws: an escape the author wrote wrong is text, not a reason for the note not to open.
+ */
+export function decodeLeniently(text: string): string {
   try {
     return decodeURIComponent(text);
   } catch {

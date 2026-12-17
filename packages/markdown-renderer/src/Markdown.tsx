@@ -18,7 +18,7 @@ import rehypeKatex from 'rehype-katex';
 import { followable } from './address.js';
 import { CopyButton } from './CopyButton.js';
 import { fileAddress, fileKind, formatBytes, opensInBrowser, rendersAs } from './file-types.js';
-import { keptImageName } from './kept-image.js';
+import { decodeLeniently, keptImageName } from './kept-image.js';
 import { highlightLanguage, highlightTree, languageToLoad, loadGrammar } from './highlight.js';
 import { DataTable } from './DataTable.js';
 import { isTableBlock, readTableBlock } from './table-block.js';
@@ -273,7 +273,7 @@ export function MarkdownAnchor({ href, children, node: _node, ...rest }: WithNod
      * pipe is no name anyway (§5.3), so the last one is the separator or
      * there is none.
      */
-    const address = decodeURIComponent(href.slice('attachment:'.length));
+    const address = decodeLeniently(href.slice('attachment:'.length));
     const at = address.lastIndexOf('|');
     const measured = at === -1 ? null : readDimensions(address.slice(at + 1));
     const name = measured ? address.slice(0, at) : address;
