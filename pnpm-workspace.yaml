@@ -6,3 +6,9 @@ packages:
 allowBuilds:
   # Vite and Vitest bundle with esbuild, whose install script fetches its binary.
   esbuild: true
+
+overrides:
+  # micromark-extension-math (by remark-math) declares katex ^0.16 for its HTML output, which the
+  # renderer never calls: it typesets with its own rehypeMath and the host's KaTeX, the peer. The
+  # workspace resolves that copy to the KaTeX it tests with, so it carries one KaTeX, at the peer's version.
+  'micromark-extension-math>katex': 0.18.5

@@ -14,11 +14,11 @@ import {
 } from 'react';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import ReactMarkdown from 'react-markdown';
-import rehypeKatex from 'rehype-katex';
 import { followable } from './address.js';
 import { CopyButton } from './CopyButton.js';
 import { fileAddress, fileKind, formatBytes, opensInBrowser, rendersAs } from './file-types.js';
 import { decodeLeniently, keptImageName } from './kept-image.js';
+import { rehypeMath } from './rehype-math.js';
 import { highlightLanguage, highlightTree, languageToLoad, loadGrammar } from './highlight.js';
 import { DataTable } from './DataTable.js';
 import { isTableBlock, readTableBlock } from './table-block.js';
@@ -669,7 +669,7 @@ export function Markdown({ children, source, onToggleTask, taskSave, writable = 
         // notebook is written by several people and by agents (§7.9).
         // A formula KaTeX cannot typeset shows its source, never an error (§7.8).
         rehypePlugins={[
-          [rehypeKatex, { throwOnError: false }],
+          rehypeMath,
           ...(footnotes === undefined
             ? []
             : footnotes === 'section'

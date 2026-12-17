@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A note whose lines nest many block quotes opens at once, and `diagnose` reports on it at once. The time to find where its code is, and to count its task boxes, grew with each level of nesting on a line, until the page that drew the note stopped answering.
 - A note whose attachment link, or a link to a place in the note, carries a percent escape written wrong opens, and draws that part of the address as written. Such a link stopped the whole note from opening, and every note that embeds it with it; a link to a place in the note did nothing when followed.
 - An image of a note that names another site is asked for without the address of the page it is drawn on, so that site no longer learns which note, notebook or page showed it. It still learns what any request carries, as the notice under the note says (`PRD.md` RN-RENDER-007).
+- The formulas of a note are typeset with the KaTeX the host installed, the peer dependency at `^0.18.5`, and never with trust granted. They were typeset with the KaTeX 0.16 that `rehype-katex` brought, which the host never chose and which lacks the fixes of 0.18; `rehype-katex` is no longer a dependency, and a note draws as it did ([ADR-010](docs/ARCHITECTURE.md#adr-010-the-renderer-typesets-with-the-hosts-katex)). The math inside a diagram's labels is still typeset by Mermaid's own KaTeX.
 
 ### Changed
 

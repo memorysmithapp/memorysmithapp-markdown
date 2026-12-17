@@ -8,7 +8,7 @@
  * blocks a save and never changes a byte.
  *
  * It runs with no DOM and no React, so a host can call it on a server, from a tool that writes a
- * note, or beside an editor. KaTeX checks a formula as `rehype-katex` would typeset it, and Mermaid
+ * note, or beside an editor. KaTeX checks a formula as `rehypeMath` would typeset it, and Mermaid
  * reads a diagram as the page would draw it, loaded only when a note carries one.
  */
 
@@ -350,7 +350,7 @@ function unreadable(error: unknown): boolean {
   );
 }
 
-/** Whether KaTeX typesets a formula, as `rehype-katex` would. */
+/** Whether KaTeX typesets a formula, as `rehypeMath` would. */
 function typesets(formula: string, display: boolean): boolean {
   try {
     katex.renderToString(formula, { displayMode: display, throwOnError: true, strict: 'ignore' });
