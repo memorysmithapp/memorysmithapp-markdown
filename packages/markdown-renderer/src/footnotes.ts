@@ -130,6 +130,76 @@ export function planFootnotes(runs: readonly string[], cut: boolean, plugins: Pl
   return { runs: planned, section };
 }
 
+/**
+ * The passage an embed cuts from a note, with the definitions it cites (§7.12, #202).
+ *
+ * An embed of a section or a block draws the cut on its own, and GFM reads
+ * `[^label]` as a reference only when the same document defines `label`. A
+ * note defines its footnotes where it likes, at its end most often, so the cut
+ * kept the reference, left the definition behind, and the reference reached
+ * the page as its characters.
+ *
+ * The cut is handed, after its own text, every definition written at the top
+ * level of the note that it cites and does not define itself: those its text
+ * references, and those the definitions it brings reference in turn, in the
+ * order the note writes them, each whole with its continuation lines. The
+ * parser decides what a reference and a definition are, so labels match with
+ * case folded, a reference inside code cites nothing and a definition inside
+ * a fence is not one. The embed then numbers them within itself, as an embed
+ * of the whole note does. A cut that cites nothing comes back as it was.
+ */
+export function withCitedDefinitions(whole: string, cut: string, plugins: PluggableList): string {
+  if (!cut.includes('[^')) return cut;
+  const processor = unified().use(remarkParse).use(plugins);
+
+  // The note's definitions, the first of each label winning, as in one document.
+  const definitions = new Map<string, string>();
+  for (const child of (processor.parse(whole) as Node).children ?? []) {
+    const start = child.position?.start?.offset;
+    const end = child.position?.end?.offset;
+    if (child.type !== 'footnoteDefinition' || start === undefined || end === undefined) continue;
+    if (!definitions.has(keyOf(child))) definitions.set(keyOf(child), whole.slice(start, end));
+  }
+  if (definitions.size === 0) return cut;
+
+  // What the cut defines itself, at any depth: its own definition wins over the note's.
+  const own = new Set<string>();
+  const defined = (node: Node): void => {
+    if (node.type === 'footnoteDefinition') own.add(keyOf(node));
+    for (const child of node.children ?? []) defined(child);
+  };
+  defined(processor.parse(cut) as Node);
+
+  // Read with every definition of the note after it, so each reference parses, and
+  // through the plugins of the surface, so only a reference it would draw counts.
+  const all = `${cut}\n\n${[...definitions.values()].join('\n\n')}\n`;
+  const roots: string[] = [];
+  const cites = new Map<string, string[]>();
+  const walk = (node: Node, into: string[]): void => {
+    if (node.type === 'footnoteDefinition') {
+      const refs: string[] = [];
+      if (!cites.has(keyOf(node))) cites.set(keyOf(node), refs);
+      for (const child of node.children ?? []) walk(child, refs);
+      return;
+    }
+    if (node.type === 'footnoteReference') into.push(keyOf(node));
+    for (const child of node.children ?? []) walk(child, into);
+  };
+  walk(processor.runSync(processor.parse(all), all) as Node, roots);
+
+  const cited = new Set<string>();
+  const pending = [...roots];
+  while (pending.length > 0) {
+    const key = pending.pop() as string;
+    if (cited.has(key)) continue;
+    cited.add(key);
+    pending.push(...(cites.get(key) ?? []));
+  }
+
+  const carried = [...definitions].filter(([key]) => cited.has(key) && !own.has(key)).map(([, source]) => source);
+  return carried.length === 0 ? cut : `${cut}\n\n${carried.join('\n\n')}\n`;
+}
+
 function isElement(node: HastNode, tagName: string): boolean {
   return node.type === 'element' && node.tagName === tagName;
 }

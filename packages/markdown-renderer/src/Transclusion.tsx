@@ -9,6 +9,8 @@ import { drawing, drawnNote, embedsFile, embedTarget, type EmbedTarget } from '.
 import { ContentsContext, EMBEDDED } from './ContentsBlock.js';
 import { PropertiesContext } from './PropertiesBlock.js';
 import { LEVEL_UNDER_TITLE } from './heading-level.js';
+import { withCitedDefinitions } from './footnotes.js';
+import { readingPlugins } from './reading.js';
 
 /** The shape of what is coming, in the position it will occupy, while the host answers. */
 function TransclusionSkeleton({ loading }: { loading: string }) {
@@ -125,7 +127,9 @@ export function Transclusion({ target, anchor, source, level = LEVEL_UNDER_TITLE
   // `#^id` addresses a BLOCK and `#Section` a heading. The two are told apart
   // by the marker and not by trying one and falling back to the other, or a
   // section named `^x` and a block called `x` would answer for each other.
-  const cut = !anchor ? whole : isBlockAnchor(anchor) ? blockOf(whole, anchor.slice(1)) : sectionOf(whole, anchor);
+  const part = !anchor ? whole : isBlockAnchor(anchor) ? blockOf(whole, anchor.slice(1)) : sectionOf(whole, anchor);
+  // A part carries the footnote definitions it cites from the rest of its note (§7.12, #202).
+  const cut = part === null || !anchor ? part : withCitedDefinitions(whole, part, readingPlugins(() => undefined));
   const caption = anchor ? `${sourceLabel} › ${anchor}` : sourceLabel;
   const named = note.address === null ? caption : host.renderLink({ href: note.address, children: caption });
 

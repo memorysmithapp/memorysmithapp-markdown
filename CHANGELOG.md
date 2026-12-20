@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **An embedded section or block draws the footnotes it cites** (§7.12, #202): `![[Note#Section]]` and `![[Note#^id]]` carry the definitions the passage cites from the rest of its note, at its end most often, with their continuation lines and the definitions those cite in turn, and number them within the embed, as an embed of the whole note does. The reference used to reach the page as its characters, `[^x]`. Labels match with case folded, a reference inside code cites nothing, and a definition inside a fence is not one; a definition the passage writes itself wins over the note's.
+
 ## [0.16.0] - 2026-12-20
 
 ### Added
