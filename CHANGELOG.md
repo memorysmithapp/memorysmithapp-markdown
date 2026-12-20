@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-20
+
 ### Added
 
 - **A note links to a dashboard of its notebook** with `[[dashboard:Name]]` (§5.10, #200). The target names the dashboard whose name follows the prefix, compared with case folded in a namespace of its own, only once no note answers it by name or by alias, so a note named `dashboard:Name` is still reached and keeps its edge. The prefix is lower case and English in every notebook. A link to a dashboard is never an edge; it shows the alias or the dashboard's name, an anchor takes no part, and an embed of a dashboard is drawn as its link. A name no dashboard carries is pending, reported under the new hint `dashboard-pending`. The renderer takes `dashboardAddress`, the address of the dashboard of a name or `null`, draws a pending one titled in the new `strings.pendingDashboard`, and `diagnose` takes it too; without it, `[[dashboard:Name]]` is an ordinary link. `SPEC.md` §5.1, §5.2, §5.10, §7.4, §7.13 and §10 declare it, `spec.json` carries `dashboard-link` and `dashboard-pending`, a conformance notebook may keep `dashboards`, resolved to the kind `dashboard`, and the suite has eight more cases. The playground keeps a dashboard in *enologia* and one in *continuity-engineering*, each leading to the note whose tables it would draw over, and *Índice* of the harvests and *Incident 4711 · Region loss* link to them.
@@ -426,7 +428,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `Quality` check 4 reads a footnote definition, `[^label]: text`, as prose instead of as a link definition pointing at its first word (#14).
 
-[unreleased]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.14.0...HEAD
+[unreleased]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.15.1...v0.16.0
 [0.15.1]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.13.2...v0.14.0
