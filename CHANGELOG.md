@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-20
+
 ### Fixed
 
 - **An embedded section or block draws the footnotes it cites** (§7.12, #202): `![[Note#Section]]` and `![[Note#^id]]` carry the definitions the passage cites from the rest of its note, at its end most often, with their continuation lines and the definitions those cite in turn, and number them within the embed, as an embed of the whole note does. The reference used to reach the page as its characters, `[^x]`. Labels match with case folded, a reference inside code cites nothing, and a definition inside a fence is not one; a definition the passage writes itself wins over the note's.
@@ -432,7 +434,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `Quality` check 4 reads a footnote definition, `[^label]: text`, as prose instead of as a link definition pointing at its first word (#14).
 
-[unreleased]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.16.0...HEAD
+[unreleased]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.16.1...HEAD
+[0.16.1]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.15.1...v0.16.0
 [0.15.1]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.14.0...v0.15.0
