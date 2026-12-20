@@ -24,6 +24,8 @@ export interface NoteStrings {
   readonly footnoteBack: (number: number) => string;
   /** The title of a link no note answers yet. */
   readonly pendingLink: string;
+  /** The title of a link to a dashboard the notebook does not keep (§5.10). */
+  readonly pendingDashboard: string;
   /** The title of an address the surface does not follow. */
   readonly refusedLink: string;
   /** The title of a parameter reference, `{{name}}`, which a notebook created from the model fills in (§7.14). */
@@ -366,6 +368,7 @@ export const ENGLISH: NoteStrings = {
   footnotes: 'Notes',
   footnoteBack: (number) => `Back to reference ${number}`,
   pendingLink: 'Pending link: the target note does not exist yet.',
+  pendingDashboard: 'Pending link: the notebook keeps no dashboard of this name yet.',
   refusedLink: 'This address is not one the reading surface follows, so the text stays and the link does not.',
   parameter: 'Parameter: filled in when a notebook is created from this model.',
   parameterLink: 'A link to a parameter: it leads to a note once a notebook is created from this model.',
@@ -381,7 +384,7 @@ export const ENGLISH: NoteStrings = {
       case 'table-unnamed':
         return 'This table block names no table: write its name once, as table: name.';
       case 'table-key-unknown':
-        return 'A table block has six keys, and this line is none of them:';
+        return 'A table block has eight keys, and this line is none of them:';
       case 'table-key-invalid':
         return 'This key is written twice, or its value cannot be read:';
       case 'table-column-unknown':

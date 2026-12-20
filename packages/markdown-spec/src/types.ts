@@ -79,12 +79,12 @@ export interface ConformanceFacet {
 }
 
 /** What a target becomes once a notebook exists to resolve it against. */
-export type ResolutionKind = 'note' | 'attachment' | 'table' | 'pending';
+export type ResolutionKind = 'note' | 'attachment' | 'table' | 'dashboard' | 'pending';
 
 export interface ConformanceResolution {
   readonly target: string;
   readonly kind: ResolutionKind;
-  /** Only a note produces an edge, one per note that matches; an attachment and a table produce none. */
+  /** Only a note produces an edge, one per note that matches; an attachment, a table and a dashboard produce none. */
   readonly edges: number;
 }
 
@@ -108,7 +108,7 @@ export interface ConformanceTable {
   readonly columns: readonly ConformanceColumn[];
 }
 
-/** The notes, attachments and tables that exist while a case runs. */
+/** The notes, attachments, tables and dashboards that exist while a case runs. */
 export interface ConformanceNotebook {
   /** Whole Markdown documents; a fixture never declares its own name outside its document. */
   readonly notes?: readonly string[];
@@ -116,6 +116,8 @@ export interface ConformanceNotebook {
   readonly attachments?: readonly string[];
   /** Tables the notebook keeps (`SPEC.md` §5.9). */
   readonly tables?: readonly ConformanceTable[];
+  /** Names of the dashboards the notebook keeps (`SPEC.md` §5.10), distinct once case is folded. */
+  readonly dashboards?: readonly string[];
   /**
    * Whether the input is itself one of the notebook's notes, besides `notes`: what an embed of its
    * own name is resolved against (`SPEC.md` §5.2). Absent, it is not.

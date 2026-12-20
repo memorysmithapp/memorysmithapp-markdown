@@ -50,6 +50,11 @@ export function splitEmbeds(
    */
   keeps: (name: string) => boolean = () => false,
   limit = EMBED_LIMIT,
+  /**
+   * Whether an embed of that name is drawn as a link wherever it is: one naming a dashboard
+   * (§5.10), which expands nothing. It stays in the text run, demoted to the link it is drawn as.
+   */
+  asLink: (name: string) => boolean = () => false,
 ): BodySegment[] {
   const segments: BodySegment[] = [];
   const code = codeRegions(body);
@@ -68,6 +73,7 @@ export function splitEmbeds(
     // the text run, where the wikilink pass turns it into the attachment the
     // page draws by its type.
     if (keeps(target)) continue;
+    if (asLink(target)) continue;
     // An embed written inside code is an example of the notation, not a use of
     // it: expanding it would replace the very text somebody was showing.
     if (insideCode(code, at)) continue;

@@ -16,10 +16,21 @@
 export type TableColumnKind = 'text' | 'number' | 'date' | 'boolean' | 'list';
 
 export interface TableColumn {
-  /** The column's name as the table writes it, which is what a header shows. */
+  /** The column's name as the table writes it, which is what a header shows when the block gives it no label. */
   readonly name: string;
   readonly kind: TableColumnKind;
 }
+
+/** A column as a block draws it: the table's column, with the label its header shows (#196). */
+export interface DrawnColumn extends TableColumn {
+  /** The label the block gives the column, else its name as the table writes it. */
+  readonly label: string;
+  /** How a number column is written (#197): in the reader's locale, or as its digits with no grouping. */
+  readonly format: TableFormat | null;
+}
+
+/** How a `format` key writes a number column (§7.15): `plain` is its digits, with no separator between groups. */
+export type TableFormat = 'plain';
 
 /** What the host knows of a table it keeps: its columns, in the table's own order. */
 export interface TableSchema {
@@ -43,6 +54,12 @@ export interface TableProblem {
   readonly detail?: string;
 }
 
+/** One column of `format`, and how it is written (#197). */
+export interface TableColumnFormat {
+  readonly column: string;
+  readonly format: TableFormat;
+}
+
 /** One column of `sort`, and its direction. */
 export interface TableSortKey {
   readonly column: string;
@@ -54,6 +71,10 @@ export interface TableBlock {
   /** The table it names, trimmed and in NFC; `null` when it names none (§5.9). */
   readonly table: string | null;
   readonly columns: readonly string[] | null;
+  /** The label `columns` gives each column it names, by the column's folded name (#196). */
+  readonly labels: Readonly<Record<string, string>>;
+  /** The number columns `format` writes otherwise than in the reader's locale (#197), or `null`. */
+  readonly formats: readonly TableColumnFormat[] | null;
   readonly where: QueryNode | null;
   /** The filter as it was written, for a line that names it. */
   readonly whereText: string | null;
@@ -68,8 +89,8 @@ export interface TableBlock {
   readonly lines: Readonly<Partial<Record<TableKey, number>>>;
 }
 
-/** The six keys, in English in every notebook (§7.15). */
-export const TABLE_KEYS = ['table', 'columns', 'where', 'sort', 'page', 'total', 'title'] as const;
+/** The eight keys, in English in every notebook (§7.15). */
+export const TABLE_KEYS = ['table', 'columns', 'where', 'sort', 'page', 'total', 'format', 'title'] as const;
 export type TableKey = (typeof TABLE_KEYS)[number];
 
 /** Rows to a page when the block says nothing, and the most it may ask for. */
@@ -101,6 +122,10 @@ export function tableKey(name: string): string {
 
 /** A column's name: one word, with none of the characters a block and a query separate with (§5.9). */
 const COLUMN_NAME = /^[^\s,:"()]+$/;
+/** An item of `columns`: a name, and the label it is drawn under, in double quotes (#196). */
+const LABELLED = /^([^\s,:"()]+)\s+"([^"]*)"$/;
+/** The ways `format` writes a number column (#197). */
+const FORMATS: readonly TableFormat[] = ['plain'];
 const PAGE = /^\d+$/;
 const NUMBER = /^-?\d+(?:\.\d+)?$/;
 
@@ -148,7 +173,28 @@ export function readTableBlock(value: string): TableBlock {
     return null;
   };
 
-  const columns = values.columns === undefined ? null : readNames(values.columns, 'columns', invalid);
+  const labels: Record<string, string> = {};
+  const columns = values.columns === undefined ? null : readColumns(values.columns, labels, invalid);
+
+  let formats: TableColumnFormat[] | null = null;
+  if (values.format !== undefined) {
+    const items: TableColumnFormat[] = [];
+    const seen = new Set<string>();
+    for (const item of values.format.split(',').map((part) => part.trim())) {
+      const [column, format, ...rest] = item.split(/\s+/);
+      if (!column || !COLUMN_NAME.test(column) || rest.length > 0 || !(FORMATS as readonly (string | undefined)[]).includes(format)) {
+        formats = invalid('format', item === '' ? 'a column is missing' : `${item} is not a column followed by ${FORMATS.join(' or ')}`);
+        break;
+      }
+      if (seen.has(fold(column))) {
+        formats = invalid('format', `${column} is listed twice`);
+        break;
+      }
+      seen.add(fold(column));
+      items.push({ column, format: format as TableFormat });
+      formats = items;
+    }
+  }
 
   let sort: TableSortKey[] | null = null;
   if (values.sort !== undefined) {
@@ -197,6 +243,8 @@ export function readTableBlock(value: string): TableBlock {
   return {
     table: named ? values.table!.normalize('NFC') : null,
     columns,
+    labels: columns === null ? {} : labels,
+    formats,
     where,
     whereText: values.where ?? null,
     title: values.title ?? null,
@@ -208,13 +256,37 @@ export function readTableBlock(value: string): TableBlock {
   };
 }
 
-function readNames(text: string, key: TableKey, invalid: (key: TableKey, detail: string) => null): string[] | null {
+/**
+ * Reads `columns`: names separated by commas, each one word, and each optionally followed by the
+ * label its header shows, in double quotes (#196). A comma inside a label separates nothing.
+ */
+function readColumns(text: string, labels: Record<string, string>, invalid: (key: TableKey, detail: string) => null): string[] | null {
+  const items: string[] = [];
+  let current = '';
+  let quoted = false;
+  for (const character of text) {
+    if (character === '"') quoted = !quoted;
+    if (character === ',' && !quoted) {
+      items.push(current);
+      current = '';
+    } else current += character;
+  }
+  if (quoted) return invalid('columns', 'a label is never closed');
+  items.push(current);
+
   const names: string[] = [];
   const seen = new Set<string>();
-  for (const name of text.split(',').map((part) => part.trim())) {
-    if (name === '') return invalid(key, 'a column is missing');
-    if (!COLUMN_NAME.test(name)) return invalid(key, `${name} is not one word`);
-    if (seen.has(fold(name))) return invalid(key, `${name} is listed twice`);
+  for (const item of items.map((part) => part.trim())) {
+    if (item === '') return invalid('columns', 'a column is missing');
+    const labelled = LABELLED.exec(item);
+    const name = labelled ? labelled[1]! : item;
+    if (!COLUMN_NAME.test(name)) return invalid('columns', `${item} is not one word, or one word and a label in double quotes`);
+    if (seen.has(fold(name))) return invalid('columns', `${name} is listed twice`);
+    if (labelled) {
+      const label = labelled[2]!.trim();
+      if (label === '') return invalid('columns', `the label of ${name} is empty`);
+      labels[fold(name)] = label.normalize('NFC');
+    }
     seen.add(fold(name));
     names.push(name);
   }
@@ -254,6 +326,13 @@ export function checkTableBlock(block: TableBlock, schema: TableSchema | null | 
     else if (block.columns && !block.columns.some((name) => fold(name) === fold(block.total!))) {
       add('total', 'table-key-invalid', `${block.total} is not drawn`);
     }
+  }
+  const drawn = (name: string): boolean => !block.columns || block.columns.some((each) => fold(each) === fold(name));
+  for (const { column: name } of block.formats ?? []) {
+    const formatted = column(name);
+    if (!formatted) add('format', 'table-column-unknown', name);
+    else if (formatted.kind !== 'number') add('format', 'table-key-invalid', `${name} is not a number column`);
+    else if (!drawn(name)) add('format', 'table-key-invalid', `${name} is not drawn`);
   }
   if (block.where) {
     const unknown = fields(block.where).find((field) => !byName.has(field));
@@ -506,8 +585,8 @@ export interface TableRequest {
 export interface TableRowView {
   /** The table, as the block names it. */
   readonly table: string;
-  /** The columns the block draws, in its order, with their kinds. */
-  readonly columns: readonly TableColumn[];
+  /** The columns the block draws, in its order, with their kinds, and the label and format the block gives each. */
+  readonly columns: readonly DrawnColumn[];
   /** The row as the host answered it. */
   readonly row: TableRow;
   /** Each column's value as the table draws it, in the reader's locale and as text, in the order of `columns`. */

@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-20
+
+### Added
+
+- **A note links to a dashboard of its notebook** with `[[dashboard:Name]]` (§5.10, #200). The target names the dashboard whose name follows the prefix, compared with case folded in a namespace of its own, only once no note answers it by name or by alias, so a note named `dashboard:Name` is still reached and keeps its edge. The prefix is lower case and English in every notebook. A link to a dashboard is never an edge; it shows the alias or the dashboard's name, an anchor takes no part, and an embed of a dashboard is drawn as its link. A name no dashboard carries is pending, reported under the new hint `dashboard-pending`. The renderer takes `dashboardAddress`, the address of the dashboard of a name or `null`, draws a pending one titled in the new `strings.pendingDashboard`, and `diagnose` takes it too; without it, `[[dashboard:Name]]` is an ordinary link. `SPEC.md` §5.1, §5.2, §5.10, §7.4, §7.13 and §10 declare it, `spec.json` carries `dashboard-link` and `dashboard-pending`, a conformance notebook may keep `dashboards`, resolved to the kind `dashboard`, and the suite has eight more cases. The playground keeps a dashboard in *enologia* and one in *continuity-engineering*, each leading to the note whose tables it would draw over, and *Índice* of the harvests and *Incident 4711 · Region loss* link to them.
+- **A `table` block names its columns for the reader** (§7.15, #196): `columns: nome "Vinho", abrir_ate "Abrir até"` draws each column under the label after its name, in double quotes, a comma inside it included; the header, the sort button's title and the row shown whole use it, and `TableRowView` carries each drawn column's `label`. A label never closed, empty or followed by more words is a `table-key-invalid` notice. The playground's *Safra 2026 · Serra Gaúcha* labels the columns of its block.
+- **A `table` block writes a number column without grouping** with its new `format` key (§7.15, #197): `format: safra plain` writes the column and its total as their digits, with the reader's decimal separator and no separator between groups, so a year reads 2023 in `pt-BR` and `en-US`. A format other than `plain`, or one over a column that is not a number or is not drawn, is a notice; `TableRowView` carries each drawn column's `format`. The block now has eight keys, and the suite two more cases.
+
+### Changed
+
+- On the screen, a `table` block's text and list columns share the width left by its dates, numbers and yes-or-no columns in proportion to the longest value or label each holds, from 6 to 40 characters, so a wine's long name takes more room than a short region and is no longer cut while a short column keeps empty room (#196).
+
+### Fixed
+
+- **An embedded passage's headings take their level from where the embed sits** (§7.3, #199): the first is drawn one level below the heading the embed sits under, level 2 when none precedes it, since the note's name is its title, and the ones after it keep their distance from it, none past level 6. An embedded section under a level-2 heading no longer shows a heading larger than its parent's, and sections embedded in a row read as parts of the note. A whole note embedded under the title alone now opens at level 2, not 1.
+- **The `important` and `caution` callouts are drawn apart from `tip` and `warning`** (§7.1, #198): `important` in the aside hue with Lucide's message-square-warning, `caution` in the stop hue with octagon-alert, as GitHub tells its five alerts apart; `hint` stays a `tip` and `attention` a `warning`. `SPEC.md` §7.1 now says the five are five kinds, none an alias of another. A theme sets the icons with `--markdown-icon-important` and `--markdown-icon-caution`, `iconImportant` and `iconCaution`; the playground's *terminal* theme draws them apart too.
+
 ## [0.15.1] - 2026-12-16
 
 ### Changed
@@ -411,7 +428,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `Quality` check 4 reads a footnote definition, `[^label]: text`, as prose instead of as a link definition pointing at its first word (#14).
 
-[unreleased]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.14.0...HEAD
+[unreleased]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.15.1...v0.16.0
 [0.15.1]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/memorysmithapp/memorysmithapp-markdown/compare/v0.13.2...v0.14.0

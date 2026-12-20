@@ -160,7 +160,7 @@ for (const entry of notations) {
   seenNotations.add(entry.id);
 }
 
-const KINDS = new Set(['note', 'attachment', 'table', 'pending']);
+const KINDS = new Set(['note', 'attachment', 'table', 'dashboard', 'pending']);
 
 /** The kinds of a table's column (§5.9). */
 const COLUMN_KINDS = new Set(['text', 'number', 'date', 'boolean', 'list']);
@@ -270,6 +270,12 @@ for (const testCase of cases) {
     const notes = notebook.notes ?? [];
     const attachments = notebook.attachments ?? [];
     const tables = notebook.tables ?? [];
+    const dashboards = notebook.dashboards ?? [];
+    if (!Array.isArray(dashboards) || dashboards.some((name) => typeof name !== 'string' || name.trim() === '')) {
+      fail('tests/conformance.json', `the case "${testCase.id}" has a notebook whose "dashboards" is not a list of names`);
+    } else if (new Set(dashboards.map(tableKey)).size !== dashboards.length) {
+      fail('tests/conformance.json', `the case "${testCase.id}" keeps two dashboards of one name once case is folded`);
+    }
     if (!Array.isArray(notes) || notes.some((note) => typeof note !== 'string')) {
       fail(
         'tests/conformance.json',
@@ -308,7 +314,7 @@ for (const testCase of cases) {
         }
       }
     }
-    if (notes.length === 0 && attachments.length === 0 && (Array.isArray(tables) ? tables.length : 0) === 0 && notebook.includesInput !== true) {
+    if (notes.length === 0 && attachments.length === 0 && (Array.isArray(tables) ? tables.length : 0) === 0 && (Array.isArray(dashboards) ? dashboards.length : 0) === 0 && notebook.includesInput !== true) {
       fail(
         'tests/conformance.json',
         `the case "${testCase.id}" has an empty notebook, which resolves nothing`,

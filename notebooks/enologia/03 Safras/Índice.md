@@ -28,6 +28,8 @@ A outra nota chamada **Índice** está em `01 Castas`, e as duas continuam de p�
 | 2026 | [[Safra 2026 · Serra Gaúcha]] | Fechada |
 | 2025 | Ainda não transcrita | — |
 
+As leituras de campo de cada safra estão no [[dashboard:Painel da Safra]], o painel que o caderno desenha sobre as suas tabelas: o link chega a ele porque nenhuma nota tem esse nome, e não é uma aresta do grafo.
+
 As notas desta pasta, lidas da tabela que o caderno mantém com uma linha por nota; o nome de cada uma leva até ela:
 
 ```table

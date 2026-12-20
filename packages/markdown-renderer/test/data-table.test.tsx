@@ -126,6 +126,39 @@ describe('a table block, where the host reaches the tables', () => {
     expect(cells(container, 'tbody td').at(-1)).toBe('casa, comida');
   });
 
+  it('draws each column under the label the block gives it, and asks the host by its name (#196)', async () => {
+    const host = hostOf();
+    const openTableRow = vi.fn();
+    mounted = await mount(
+      <NoteBody markdown={'```table\ntable: expenses\ncolumns: descricao "Descrição, em detalhe", amount "Valor"\nwhere: livro\n```\n'} actions={false} queryTable={host.queryTable} openTableRow={openTableRow} />,
+    );
+    await act(async () => undefined);
+    const container = mounted.container;
+    expect(host.queryTable.mock.calls[0]?.[0].columns).toEqual(['descricao', 'amount']);
+    expect(cells(container, 'thead th')).toEqual(['Descrição, em detalhe', 'Valor']);
+    expect(container.querySelector('th button')?.getAttribute('title')).toContain('Descrição, em detalhe');
+    await act(async () => container.querySelector<HTMLTableRowElement>('tbody tr.data-table-row')!.click());
+    expect(openTableRow.mock.calls[0]?.[0].columns.map((column: { label: string }) => column.label)).toEqual(['Descrição, em detalhe', 'Valor']);
+  });
+
+  it('writes a number column in the plain format as its digits, with no grouping, in any locale (#197)', async () => {
+    const rows = [
+      { date: '2026-10-03', descrição: 'Safra', amount: '2023', paid: true, labels: [] },
+      { date: '2026-10-04', descrição: 'Safra', amount: '1999.5', paid: true, labels: [] },
+    ];
+    const block = '```table\ntable: expenses\ncolumns: descrição, amount\nformat: amount plain\ntotal: amount\n```\n';
+    const english = await draw(block, hostOf(rows));
+    expect(cells(english, 'tbody td:nth-child(2)')).toEqual(['2023', '1999.5']);
+    expect(cells(english, 'tfoot td')[1]).toBe('4022.5');
+    mounted?.unmount();
+    const portuguese = await draw(block, hostOf(rows), 'pt-BR');
+    expect(cells(portuguese, 'tbody td:nth-child(2)')).toEqual(['2023', '1999,5']);
+    // Without the format, a year is grouped as any number is.
+    mounted?.unmount();
+    const grouped = await draw(block.replace('format: amount plain\n', ''), hostOf(rows), 'pt-BR');
+    expect(cells(grouped, 'tbody td:nth-child(2)')).toEqual(['2.023', '1.999,5']);
+  });
+
   it('formats a number from its digits, so none is lost to a floating point', async () => {
     const container = await draw('```table\ntable: expenses\ncolumns: amount\n```\n', hostOf([{ amount: '12345678901234567890123456789012345678' }]));
     expect(cells(container, 'tbody td')).toEqual(['12,345,678,901,234,567,890,123,456,789,012,345,678']);
@@ -193,10 +226,20 @@ describe('a table block on the screen (#163)', () => {
     const container = await draw(BLOCK, hostOf());
     const [date, text, amount, paid] = widths(container);
     expect(date).toMatch(/^calc\(\d+ch \+ 1\.25rem\)$/);
-    expect(text).toBe('');
+    expect(text).toBe('100%');
     expect(amount).toMatch(/^calc\(\d+ch \+ 1\.25rem\)$/);
     expect(paid).toMatch(/^calc\(\d+ch \+ 1\.25rem\)$/);
     expect(container.querySelector<HTMLElement>('table')?.style.minWidth).toContain('8rem');
+  });
+
+  it('shares the rest among the text columns as their values weigh, so a long name takes more room (#196)', async () => {
+    const container = await draw('```table\ntable: expenses\ncolumns: descrição, labels, amount\n```\n', hostOf());
+    const [text, list, amount] = widths(container);
+    expect(amount).toMatch(/^calc\(\d+ch \+ 1\.25rem\)$/);
+    // The longest description holds 31 characters, the longest list 12: they share in that proportion.
+    expect(text).toBe(`${((31 / 43) * 100).toFixed(3)}%`);
+    expect(list).toBe(`${((12 / 43) * 100).toFixed(3)}%`);
+    expect(container.querySelector<HTMLElement>('table')?.style.minWidth).toContain('2 * 8rem');
   });
 
   it('keeps every column where it was as the pages turn and the order changes', async () => {
@@ -255,10 +298,10 @@ describe('a table block on the screen (#163)', () => {
     expect(openTableRow.mock.calls[0]?.[0]).toEqual({
       table: 'expenses',
       columns: [
-        { name: 'date', kind: 'date' },
-        { name: 'descrição', kind: 'text' },
-        { name: 'amount', kind: 'number' },
-        { name: 'paid', kind: 'boolean' },
+        { name: 'date', kind: 'date', label: 'date', format: null },
+        { name: 'descrição', kind: 'text', label: 'descrição', format: null },
+        { name: 'amount', kind: 'number', label: 'amount', format: null },
+        { name: 'paid', kind: 'boolean', label: 'paid', format: null },
       ],
       row: ROWS[4],
       values: ['Oct 21, 2026', 'Farmácia', '-12.5', 'Yes'],

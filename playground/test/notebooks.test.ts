@@ -65,6 +65,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { DELEGATED_TO_THE_BASE_PARSER } from '@memorysmithapp/markdown-renderer';
 import { spec } from '@memorysmithapp/markdown-spec';
+import { DASHBOARDS } from '../src/notebooks.js';
 
 const RECOGNISED_NOTATION = spec.notations;
 
@@ -231,6 +232,7 @@ const DETECTS: Record<string, Detector> = {
   'block-embed': inBody(/!\[\[[^\]]+#\^[^\]]+\]\]/),
   'markdown-relative-link': inBody(/\[[^\]]+\]\((?!https?:)[^)]*\.md\)/),
   'external-link': inBody(/\[[^\]]+\]\(https?:\/\//),
+  'dashboard-link': inBody(/(^|[^!])\[\[dashboard:[^\]]+\]\]/m),
   'link-in-code': inBody(/`[^`\n]*\[\[[^`\n]*`/),
   'frontmatter-enum': inHead(/^maturity:\s*\w+$/m),
   'frontmatter-list': inHead(/^tags:\s*\[[^\]]+\]$/m),
@@ -377,8 +379,11 @@ describe.each(DEMONSTRATION)('%s demonstrates the whole declared notation', (slu
   it('lands every link it writes, except the ones it means to leave pending', () => {
     const names = namesOf(notes);
     const deliberate = new Set(DELIBERATELY_PENDING[slug] ?? []);
+    // A `[[dashboard:Name]]` no note answers lands on the notebook's dashboard of that name (§5.10).
+    const dashboard = (target: string): boolean =>
+      target.startsWith('dashboard:') && target.slice('dashboard:'.length).trim().toLowerCase() in (DASHBOARDS[slug] ?? {});
     const pending = targetsOf(notes).filter(
-      (each) => !names.has(each.target) && !deliberate.has(each.target),
+      (each) => !names.has(each.target) && !deliberate.has(each.target) && !dashboard(each.target),
     );
 
     expect(

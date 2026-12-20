@@ -2,7 +2,7 @@
   "$schema": "./schema/spec.schema.json",
   "spec": "MemorySmith Markdown Specification",
   "variant": "MemorySmith",
-  "url": "https://github.com/memorysmithapp/memorysmithapp-markdown/blob/v0.15.1/packages/markdown-spec/SPEC.md",
+  "url": "https://github.com/memorysmithapp/memorysmithapp-markdown/blob/v0.16.0/packages/markdown-spec/SPEC.md",
   "sources": [
     {
       "id": "commonmark",
@@ -334,6 +334,14 @@
       "spec": "5.9, 5.6"
     },
     {
+      "id": "dashboard-link",
+      "reader": "links",
+      "syntax": "[[dashboard:Name]]  ·  [[dashboard:Name|text]]",
+      "example": "The figures of the harvest are in [[dashboard:Painel da Adega|the cellar's dashboard]].\n",
+      "effect": "A wikilink whose target begins with `dashboard:` names the dashboard whose name follows, trimmed and in NFC, compared with case folded against the notebook's dashboards alone — but only once no note answers the whole target, by name or by alias, so a note named `dashboard:Name` is still reached and is an edge. The prefix is lower case and English in every notebook. It is never an edge: a dashboard is in no graph and no backlink of a note. A Reader draws it as a navigation to the dashboard, showing the alias or the dashboard's name; an anchor takes no part, and an embed of a dashboard is drawn as a link. A name no dashboard carries is a pending reference, drawn as pending and reported, never an error.",
+      "spec": "5.10, 5.2"
+    },
+    {
       "id": "image-dimensions",
       "reader": "reading-surface",
       "syntax": "![alt text|100x145](image.png)  ·  ![alt text|50%](image.png)",
@@ -426,7 +434,7 @@
       "reader": "reading-surface",
       "syntax": "> [!type] Optional title",
       "example": "> [!warning] What can go wrong\n> The body of the notice.\n",
-      "effect": "A blockquote whose first line begins with `[!type]` is drawn as a callout, not as a quotation with a marker in front of it. The five GitHub alert types are recognised and the vocabulary is open, a word of any script. A `[!type]` inside a code fence is not a callout.",
+      "effect": "A blockquote whose first line begins with `[!type]` is drawn as a callout, not as a quotation with a marker in front of it. The five GitHub alert types are recognised, each drawn apart from the other four, and the vocabulary is open, a word of any script. A `[!type]` inside a code fence is not a callout.",
       "spec": "7.1"
     },
     {
@@ -442,7 +450,7 @@
       "reader": "reading-surface",
       "syntax": "![[Target note]]  ·  ![[Target note#Section]]",
       "example": "![[Lei 14.133#Article 75]]\n",
-      "effect": "The reading surface shows the content of the target in place, one level deep: an embed inside embedded content is drawn as a link, and so is one past the ceiling a Reader sets, and so is one in a table cell, where no block fits. Where an embed cannot expand it becomes a link and is never dropped. The bytes never change, and tools return the `![[...]]` that was written.",
+      "effect": "The reading surface shows the content of the target in place, one level deep, its first heading one level below the heading the embed sits under, or level 2 under the note's title: an embed inside embedded content is drawn as a link, and so is one past the ceiling a Reader sets, and so is one in a table cell, where no block fits. Where an embed cannot expand it becomes a link and is never dropped. The bytes never change, and tools return the `![[...]]` that was written.",
       "spec": "4.1, 7.3"
     },
     {
@@ -520,9 +528,9 @@
     {
       "id": "table-block",
       "reader": "reading-surface",
-      "syntax": "```table\ntable: name\ncolumns: a, b\nwhere: query\nsort: a desc\npage: 25\ntotal: b\ntitle: text\n```",
-      "example": "```table\ntable: expenses\ncolumns: date, description, amount, status\nwhere: status:pending date:2026-10\nsort: date desc\npage: 20\ntotal: amount\n```\n",
-      "effect": "A fenced block whose info string is `table` presents a table of the notebook through a query, drawn as a table a page at a time: `table` names it; `columns` chooses and orders the columns, all of them when absent; `where` filters in the query language — terms that must all match, \"phrases\", -negation, OR, parentheses, column:value, and intervals over a date or a number; `sort` orders by columns, `asc` or `desc`, insertion order when absent; `page` is from 1 to 100 rows, 25 when absent; `total` sums a number column over every row the filter returns; `title` names it in a contents and on its appendix, its table's name when absent. Values are drawn in the reader's locale and as text, never as Markdown; a reader may sort by a column without a byte of the note changing; a printed note carries every filtered row. A missing table, an unknown key or column, a value its key cannot read or a filter that is an error is drawn in place of the table. Where no tables are kept the block is a code block, its lines as written.",
+      "syntax": "```table\ntable: name\ncolumns: a \"Label\", b\nwhere: query\nsort: a desc\npage: 25\ntotal: b\nformat: b plain\ntitle: text\n```",
+      "example": "```table\ntable: expenses\ncolumns: date, description \"Expense\", amount, status\nwhere: status:pending date:2026-10\nsort: date desc\npage: 20\ntotal: amount\n```\n",
+      "effect": "A fenced block whose info string is `table` presents a table of the notebook through a query, drawn as a table a page at a time: `table` names it; `columns` chooses and orders the columns, all of them when absent, and gives a column the label its header shows, in double quotes after its name; `where` filters in the query language — terms that must all match, \"phrases\", -negation, OR, parentheses, column:value, and intervals over a date or a number; `sort` orders by columns, `asc` or `desc`, insertion order when absent; `page` is from 1 to 100 rows, 25 when absent; `total` sums a number column over every row the filter returns; `format` writes a number column `plain`, as its digits with no grouping, as a year is written; `title` names it in a contents and on its appendix, its table's name when absent. Values are drawn in the reader's locale and as text, never as Markdown; a reader may sort by a column without a byte of the note changing; a printed note carries every filtered row. A missing table, an unknown key or column, a value its key cannot read or a filter that is an error is drawn in place of the table. Where no tables are kept the block is a code block, its lines as written.",
       "spec": "7.15, 6.9"
     },
     {
@@ -692,6 +700,12 @@
       "severity": "hint",
       "spec": "7.4",
       "effect": "A wikilink no note answers is drawn as pending."
+    },
+    {
+      "code": "dashboard-pending",
+      "severity": "hint",
+      "spec": "5.10",
+      "effect": "A link to a dashboard the notebook does not keep is drawn as pending."
     },
     {
       "code": "embed-pending",

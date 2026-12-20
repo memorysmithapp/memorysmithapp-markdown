@@ -8,6 +8,7 @@ import { wikilinkAddress } from './wikilink-address.js';
 import { drawing, drawnNote, embedsFile, embedTarget, type EmbedTarget } from './embed-target.js';
 import { ContentsContext, EMBEDDED } from './ContentsBlock.js';
 import { PropertiesContext } from './PropertiesBlock.js';
+import { LEVEL_UNDER_TITLE } from './heading-level.js';
 
 /** The shape of what is coming, in the position it will occupy, while the host answers. */
 function TransclusionSkeleton({ loading }: { loading: string }) {
@@ -59,8 +60,11 @@ function useDecision(host: ResolvedHost, name: string): EmbedTarget | null {
  * It always says where it came from. A passage pasted without provenance is
  * indistinguishable from what the author wrote, and a notebook rests on
  * knowing who asserted what.
+ *
+ * Its headings are drawn from `level` down, the level of the heading the embed sits under plus one
+ * (§7.3, #199), so an embedded section reads as a part of the note it is in.
  */
-export function Transclusion({ target, anchor, source }: { target: string; anchor: string | null; source?: string }) {
+export function Transclusion({ target, anchor, source, level = LEVEL_UNDER_TITLE }: { target: string; anchor: string | null; source?: string; level?: number }) {
   const host = useHost();
   const { strings } = host;
   const name = target.normalize('NFC');
@@ -142,7 +146,7 @@ export function Transclusion({ target, anchor, source }: { target: string; ancho
       // An embed draws another note's content; the apparatus of navigation is the open note's (#173).
       <ContentsContext.Provider value={EMBEDDED}>
         <PropertiesContext.Provider value={{ kind: 'embedded' }}>
-        <Markdown>
+        <Markdown headingTop={level}>
           {resolveWikilinks(
             demoteEmbeds(cut, embedsFile(inner)),
             (each) => wikilinkAddress(host, each),

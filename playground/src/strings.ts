@@ -40,6 +40,7 @@ export const PORTUGUESE: Partial<NoteStrings> = {
   footnotes: 'Notas',
   footnoteBack: (number) => `Voltar à referência ${number}`,
   pendingLink: 'Link pendente: a nota alvo ainda não existe.',
+  pendingDashboard: 'Link pendente: o caderno ainda não tem um painel com este nome.',
   refusedLink: 'Este endereço não é dos que a superfície de leitura segue, então o texto fica e o link não.',
   parameter: 'Parâmetro: preenchido quando um caderno é criado a partir deste modelo.',
   parameterLink: 'Um link para um parâmetro: leva a uma nota quando um caderno é criado a partir deste modelo.',
@@ -55,7 +56,7 @@ export const PORTUGUESE: Partial<NoteStrings> = {
       case 'table-unnamed':
         return 'Este bloco table não nomeia uma tabela: escreva o nome uma vez, como table: nome.';
       case 'table-key-unknown':
-        return 'Um bloco table tem seis chaves, e esta linha não é nenhuma delas:';
+        return 'Um bloco table tem oito chaves, e esta linha não é nenhuma delas:';
       case 'table-key-invalid':
         return 'Esta chave foi escrita duas vezes, ou o valor dela não pode ser lido:';
       case 'table-column-unknown':
