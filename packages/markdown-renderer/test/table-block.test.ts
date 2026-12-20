@@ -6,7 +6,7 @@ import { cases } from '@memorysmithapp/markdown-spec';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { describe, expect, it } from 'vitest';
-import { fold, isTableBlock, parseQuery, QuerySyntaxError, readTableBlock, tableKey } from '../src/table-block.js';
+import { checkTableBlock, fold, isTableBlock, parseQuery, QuerySyntaxError, readTableBlock, tableKey } from '../src/table-block.js';
 
 interface Node {
   type: string;
@@ -136,5 +136,43 @@ describe('a block', () => {
       { code: 'table-key-unknown', line: 1, detail: 'colour' },
       { code: 'table-key-invalid', line: 2, detail: '0 is not a whole number from 1 to 100' },
     ]);
+  });
+
+  it('reads a label after a column, in double quotes, and a comma inside it as part of it (#196)', () => {
+    const block = readTableBlock('table: wines\ncolumns: nome "Vinho", abrir_ate "Abrir até, no máximo", safra\n');
+    expect(block.problems).toEqual([]);
+    expect(block.columns).toEqual(['nome', 'abrir_ate', 'safra']);
+    expect(block.labels).toEqual({ nome: 'Vinho', abrir_ate: 'Abrir até, no máximo' });
+  });
+
+  it('refuses a label never closed, an empty one, and words outside the quotes (#196)', () => {
+    for (const columns of ['nome "Vinho', 'nome ""', 'nome "Vinho" tinto', 'nome Vinho', '"Vinho"']) {
+      const block = readTableBlock(`table: wines\ncolumns: ${columns}\n`);
+      expect(block.problems.map((problem) => problem.code), columns).toEqual(['table-key-invalid']);
+      expect(block.labels).toEqual({});
+    }
+  });
+
+  it('reads format as columns each followed by plain, and refuses anything else (#197)', () => {
+    expect(readTableBlock('table: wines\nformat: safra plain, codigo plain\n')).toMatchObject({
+      formats: [
+        { column: 'safra', format: 'plain' },
+        { column: 'codigo', format: 'plain' },
+      ],
+      problems: [],
+    });
+    for (const format of ['safra', 'safra grouped', 'safra PLAIN', 'safra plain, safra plain', 'safra plain,']) {
+      expect(readTableBlock(`table: wines\nformat: ${format}\n`).problems.map((problem) => problem.code), format).toEqual(['table-key-invalid']);
+    }
+  });
+
+  it('checks a format against the table: a number column, among those drawn (#197)', () => {
+    const schema = { name: 'wines', columns: [{ name: 'safra', kind: 'number' as const }, { name: 'nome', kind: 'text' as const }] };
+    const check = (source: string) => checkTableBlock(readTableBlock(source), schema).map((problem) => [problem.code, problem.detail]);
+    expect(check('table: wines\nformat: safra plain\n')).toEqual([]);
+    expect(check('table: wines\ncolumns: safra\nformat: safra plain\n')).toEqual([]);
+    expect(check('table: wines\nformat: nome plain\n')).toEqual([['table-key-invalid', 'nome is not a number column']]);
+    expect(check('table: wines\ncolumns: nome\nformat: safra plain\n')).toEqual([['table-key-invalid', 'safra is not drawn']]);
+    expect(check('table: wines\nformat: vintage plain\n')).toEqual([['table-column-unknown', 'vintage']]);
   });
 });

@@ -15,6 +15,7 @@ import {
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 import ReactMarkdown from 'react-markdown';
 import { followable } from './address.js';
+import { PENDING_DASHBOARD } from './dashboard.js';
 import { CopyButton } from './CopyButton.js';
 import { fileAddress, fileKind, formatBytes, opensInBrowser, rendersAs } from './file-types.js';
 import { decodeLeniently, keptImageName } from './kept-image.js';
@@ -43,6 +44,7 @@ import { PropertiesBlockAt } from './PropertiesBlock.js';
 import { figureId, listingId, tableId, type ItemKind } from './outline.js';
 import { isContentsBlock } from './contents.js';
 import { remarkOutline, type OutlineRun } from './outline.js';
+import { remarkHeadingLevel } from './heading-level.js';
 
 /**
  * One run of a note, parsed and drawn: the pipeline of MemorySmith's reading page.
@@ -52,6 +54,12 @@ import { remarkOutline, type OutlineRun } from './outline.js';
  */
 export interface MarkdownProps {
   readonly children: string;
+  /**
+   * The level the shallowest heading is drawn at, the others keeping their distance from it: an
+   * embedded passage's, below the heading its embed sits under (§7.3, #199). Left out, headings keep
+   * the levels they were written at.
+   */
+  readonly headingTop?: number;
   /**
    * The text the ordinal of a task box is counted over. It has to be the text
    * the PARSER saw, because the offsets come from it — not the bytes a write
@@ -290,9 +298,11 @@ export function MarkdownAnchor({ href, children, node: _node, ...rest }: WithNod
       </span>
     );
   }
-  if (href?.startsWith('pending:')) {
+  if (href?.startsWith('pending:') || href?.startsWith(PENDING_DASHBOARD)) {
+    // A dashboard the notebook does not keep is pending as a note is, in its own words (§5.10).
+    const title = href.startsWith(PENDING_DASHBOARD) ? host.strings.pendingDashboard : host.strings.pendingLink;
     const pending = (label: ReactNode) => (
-      <span className="wikilink-pending" title={host.strings.pendingLink}>
+      <span className="wikilink-pending" title={title}>
         {label}
       </span>
     );
@@ -619,7 +629,7 @@ function dropBox(children: ReactNode): ReactNode {
   return (children as ReactNode[]).filter((child) => !(isValidElement(child) && child.type === 'input'));
 }
 
-export function Markdown({ children, source, onToggleTask, taskSave, writable = false, footnotes, appendices, styles, outline }: MarkdownProps) {
+export function Markdown({ children, source, onToggleTask, taskSave, writable = false, footnotes, appendices, styles, outline, headingTop }: MarkdownProps) {
   const text = toUnixNewlines(children);
   const { strings, queryTable } = useHost();
   // Inside an embed a heading carries its slug and no id, so it never takes one of the note's (#173).
@@ -642,6 +652,7 @@ export function Markdown({ children, source, onToggleTask, taskSave, writable = 
       <ReactMarkdown
         remarkPlugins={[
           ...readingPlugins(calloutTitle, strings.parameter),
+          ...(headingTop === undefined ? [] : [[remarkHeadingLevel, { top: headingTop }] as Pluggable]),
           [remarkJustifiedColumns, { columns: justified.columns }],
           [remarkStyleBlocks, { ranges: styled.ranges, locale: strings.locale }],
           [

@@ -26,6 +26,7 @@ import { readingPlugins } from './reading.js';
 import { checkTableBlock, isTableBlock, readTableBlock, type TableNoticeCode, type TableSchema } from './table-block.js';
 import { isContentsBlock, readContents, type ContentsNoticeCode } from './contents.js';
 import { isPropertiesBlock, readPropertiesBlock, type PropertiesNoticeCode } from './properties-block.js';
+import { dashboardLink } from './dashboard.js';
 
 /** The codes of §7.13, which `spec.json` declares as `notices`. */
 export type NoticeCode =
@@ -46,6 +47,7 @@ export type NoticeCode =
   | 'raw-html'
   | 'strikethrough-single-tilde'
   | 'link-pending'
+  | 'dashboard-pending'
   | 'embed-pending'
   | TableNoticeCode
   | StyleNoticeCode
@@ -73,7 +75,7 @@ export interface Notice {
  * What the notebook answers, as `NoteBody` asks it. With neither `resolve` nor `reaches`, nothing
  * is known about the notebook and no link is reported as pending.
  */
-export interface DiagnoseOptions extends Pick<NoteHost, 'resolve' | 'reaches' | 'keeps' | 'choose' | 'noteAddress'> {
+export interface DiagnoseOptions extends Pick<NoteHost, 'resolve' | 'reaches' | 'keeps' | 'choose' | 'noteAddress' | 'dashboardAddress'> {
   /** Whether to read each `mermaid` block with Mermaid, which is loaded for it. Defaults to true. */
   readonly diagrams?: boolean;
   /**
@@ -103,6 +105,7 @@ export const NOTICES: Readonly<Record<NoticeCode, { readonly severity: NoticeSev
   'raw-html': { severity: 'notice', section: '7.9', message: 'Raw HTML is drawn as text, tags and all.' },
   'strikethrough-single-tilde': { severity: 'notice', section: '4.3', message: 'One tilde strikes nothing: the tildes stay on the page. Strikethrough is ~~two~~.' },
   'link-pending': { severity: 'hint', section: '7.4', message: 'No note answers this link yet, so it is drawn as pending.' },
+  'dashboard-pending': { severity: 'hint', section: '5.10', message: 'The notebook keeps no dashboard of this name yet, so the link is drawn as pending.' },
   'embed-pending': { severity: 'hint', section: '7.3', message: 'No note and no kept file answers this embed, or no kept file this image, so it is drawn as pending.' },
   'table-unnamed': { severity: 'notice', section: '7.15', message: 'This table block names no table: its table key is missing, empty or written twice.' },
   'table-key-unknown': { severity: 'notice', section: '7.15', message: 'This line is not one of the keys of a table block, so the block says so in place of the table.' },
@@ -418,9 +421,12 @@ function outline(tree: Node, span: (node: Node) => [number, number] | null, repo
  */
 async function pending(markdown: string, hidden: HiddenComments, split: number, options: DiagnoseOptions, report: Report): Promise<void> {
   const body = hidden.text;
-  const { resolve, reaches, keeps = () => false } = options;
-  if (!resolve && !reaches) return;
-  const count = (name: string): number => (reaches ? reaches(name) : resolve!(name) === null ? 0 : 1);
+  const { resolve, reaches, keeps = () => false, dashboardAddress } = options;
+  // With nothing known of the notes, a target answers none; with nothing known of the dashboards either, nothing is pending.
+  const notesKnown = resolve !== undefined || reaches !== undefined;
+  if (!notesKnown && !dashboardAddress) return;
+  const count = (name: string): number => (reaches ? reaches(name) : resolve ? (resolve(name) === null ? 0 : 1) : 0);
+  const dashboards = { reaches: count, dashboardAddress: dashboardAddress ?? null };
   const answered = (name: string): boolean => count(name.normalize('NFC')) > 0;
   const embeds = { reaches: count, keeps, choose: options.choose ?? null, drawn: drawnNote(options.noteAddress, markdown) };
   const code = codeRegions(body);
@@ -431,9 +437,16 @@ async function pending(markdown: string, hidden: HiddenComments, split: number, 
     if (!name) continue;
     // A target that writes a parameter is neither a link nor pending (§7.14).
     if (hasParameterReference(name)) continue;
+    const end = match.index + match[0].length;
+    // A target no note answers that names a dashboard, link or embed alike, is the dashboard's (§5.10).
+    const dashboard = dashboardLink(dashboards, name);
+    if (dashboard) {
+      if (dashboard.address === null) report('dashboard-pending', split + hidden.original(match.index), split + hidden.original(end, true), name);
+      continue;
+    }
+    if (!notesKnown) continue;
     const embed = match[1] !== undefined;
     if (embed ? (await embedTarget(embeds, name)).kind !== 'pending' : answered(name)) continue;
-    const end = match.index + match[0].length;
     report(embed ? 'embed-pending' : 'link-pending', split + hidden.original(match.index), split + hidden.original(end, true), name);
   }
 }

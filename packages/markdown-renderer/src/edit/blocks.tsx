@@ -16,7 +16,8 @@ import { Markdown } from '../Markdown.js';
 import { hideComments, resolveWikilinks } from '../source.js';
 import { isTrue, readProperties } from '../properties.js';
 import { Transclusion } from '../Transclusion.js';
-import { splitEmbeds } from '../embeds.js';
+import { splitEmbeds, EMBED_LIMIT } from '../embeds.js';
+import { embedsDashboard } from '../dashboard.js';
 import { embedsFile } from '../embed-target.js';
 import { STYLE_KEYS, type NoteStyle } from '../note-style.js';
 import { findStyleBlocks, styleAt } from '../style-block.js';
@@ -123,7 +124,7 @@ export function Snippet({ text }: { text: string }) {
   const file = embedsFile(host);
   return (
     <>
-      {splitEmbeds(body, file).map((segment, index) =>
+      {splitEmbeds(body, file, EMBED_LIMIT, embedsDashboard(host)).map((segment, index) =>
         segment.kind === 'text' ? (
           <Markdown key={index}>{resolveWikilinks(segment.text, (name) => wikilinkAddress(host, name), file)}</Markdown>
         ) : (

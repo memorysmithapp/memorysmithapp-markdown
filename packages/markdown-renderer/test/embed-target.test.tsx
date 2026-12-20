@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { diagnose } from '../src/diagnose.js';
 import { NoteEditor } from '../src/edit/index.js';
 import { drawing, drawnNote, embedReach, embedTarget } from '../src/embed-target.js';
+import { dashboardLink } from '../src/dashboard.js';
 import { resolveHost } from '../src/host.js';
 import { conformanceHost, documents, notebook } from './notebook.js';
 import { draw, mount, type Mounted } from './render.js';
@@ -167,6 +168,12 @@ describe('the conformance suite', () => {
       const given = conformanceHost(testCase.markdown, testCase.notebook);
       const host = drawing(resolveHost(given), drawnNote(given.noteAddress, testCase.markdown));
       for (const outcome of outcomes) {
+        // An embed of a dashboard expands nothing: it is the dashboard's link, or pending (§5.10).
+        const dashboard = dashboardLink(host, outcome.target);
+        if (dashboard) {
+          expect({ target: outcome.target, kind: dashboard.address === null ? 'pending' : 'dashboard' }).toEqual({ target: outcome.target, kind: outcome.kind });
+          continue;
+        }
         const { kind } = await embedTarget(host, outcome.target);
         expect({ target: outcome.target, kind: KIND[kind] }).toEqual({ target: outcome.target, kind: outcome.kind });
       }

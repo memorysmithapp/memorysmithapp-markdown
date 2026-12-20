@@ -3,6 +3,7 @@
 
 import { readDimensions, writeDimensions } from './image-dimensions.js';
 import { hasParameterReference } from './parameters.js';
+import { addressOf, type DashboardLink } from './dashboard.js';
 
 export interface SplitDocument {
   frontmatter: Record<string, string>;
@@ -362,7 +363,8 @@ export function outsideCode(body: string, rewrite: (text: string) => string): st
 // note route; unresolved ones become pending: links styled by the renderer.
 export function resolveWikilinks(
   body: string,
-  resolve: (name: string) => string | null,
+  /** The address a target leads to, `null` when it is pending, or the dashboard it names (§5.10). */
+  resolve: (name: string) => string | null | DashboardLink,
   /**
    * Whether an embed of that name draws a FILE: no note answers it and the
    * notebook keeps one, which `embedsFile` decides (§5.8). The extension of a
@@ -382,7 +384,7 @@ export function resolveWikilinks(
  */
 function resolveWikilinksIn(
   body: string,
-  resolve: (name: string) => string | null,
+  resolve: (name: string) => string | null | DashboardLink,
   keeps: (name: string) => boolean,
 ): string {
   return body.replace(
@@ -414,8 +416,10 @@ function resolveWikilinksIn(
         const sized = measured ? `|${writeDimensions(measured)}` : '';
         return `[${text}](attachment:${encodeURIComponent(clean)}${sized})`;
       }
-      const url = resolve(clean.normalize('NFC'));
-      return url ? `[${text}](${url})` : `[${text}](pending:${encodeURIComponent(clean)})`;
+      const answer = resolve(clean.normalize('NFC'));
+      // A dashboard shows the alias, or its name without the prefix; an embed of one is its link (§5.10).
+      if (answer !== null && typeof answer === 'object') return `[${label?.trim() || answer.name}](${addressOf(answer)})`;
+      return answer ? `[${text}](${answer})` : `[${text}](pending:${encodeURIComponent(clean)})`;
     },
   );
 }

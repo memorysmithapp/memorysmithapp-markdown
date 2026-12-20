@@ -447,6 +447,7 @@ The `[[…]]` form is older than any vault editor and was established for vaults
 | Wikilink with anchor | `[[Target note#Section]]` | Yes |
 | Embed | `![[Target note]]`, `![[Target note#Section]]` | Yes |
 | Markdown link to a note | `[what the reader sees](Target%20note)` | Yes |
+| Link to a dashboard | `[[dashboard:Name]]`, `[[dashboard:Name\|what the reader sees]]` | **No** — it names a dashboard, when no note answers it (§5.10) |
 | External link | `[text](https://example.org/page)` | **No** |
 
 **The wikilink is canonical.** It is what a Writer emits, what documentation teaches and what an agent generates, and its target is a literal name: nothing in it is decoded, no extension is removed and no path segment is discarded.
@@ -465,7 +466,7 @@ An Indexer MUST resolve every form above by the following rule, and by no other:
 6. The result is normalised to **NFC** and compared, **case-exact**, against the name of every note (§5.3) **of the same notebook**. Resolution MUST NOT cross notebook boundaries.
 7. **Every note whose name matches becomes an edge** (§5.4).
 8. **Only if no name matched**, the same result is compared, in the same way, against every value of `aliases` (§6.4) of every note of the notebook, and every note whose alias matches becomes an edge. An alias resolves what nothing else resolved: it MUST NOT take a target a name has already matched, and it MUST NOT move an edge that exists.
-9. A target that matches no name and no alias is a pending link (§5.5).
+9. A target that matches no name and no alias is a pending link (§5.5) — unless it is written `dashboard:` and a name, when it is a reference to a dashboard instead (§5.10).
 10. The anchor MUST be preserved for display — percent-decoded in the Markdown form, literal in the wikilink — and MUST NOT take part in resolution. Two links to two sections of the same note are two links to the same note.
 
 **An embed does not reach the note it is written in.** Inside a note, `![[target]]` is resolved by steps 6 to 9, and the note itself is then taken out of what matched: the notes left are what the embed reaches. When the note was the only match — by its name, or, when no name matched, by one of its aliases — no later step is tried: the embed reaches the attachment of that name (§5.8), else it is pending. So `![[foto.jpg]]` written in a note named `foto.jpg`, in a notebook that keeps a file `foto.jpg`, shows the file, which is what naming a note after the file it shows means; and it reaches another note named `foto.jpg`, in any folder, before the file. A link, `[[target]]`, is resolved as above, the note included: `[[Lei 14.133#Article 75]]` written in `Lei 14.133` is a link to a section of its own note.
@@ -564,6 +565,22 @@ A **table** is data a notebook keeps beside its notes: rows under named columns,
 **A reference is never an edge.** The graph is between notes (§5.1): a table appears in no graph and is no backlink of a note. What an implementation that keeps tables MAY show, from the table's side, is the notes that reference it.
 
 **A name no table carries is a pending reference.** It is kept, it is reported as a pending link is (§5.5, §7.13 `table-pending`), it is never an error, and it resolves on its own the day the notebook keeps a table of that name. Renaming a table rewrites no note that names it, as renaming a note rewrites no link.
+
+### 5.10 Dashboards
+
+A **dashboard** is a page a notebook keeps beside its notes: indicators, charts and boards drawn over its tables and its notes. It is neither a note, nor an attachment, nor a table, and how it is stored or drawn is not this document's business (§1.2). What this document specifies is how a note links to one.
+
+**A wikilink whose target begins with `dashboard:` names the dashboard whose name follows**, once no note answers it. `[[dashboard:Painel da Adega]]` is resolved by §5.2, as every wikilink is, against the names and then the aliases of the notes: a note named or aliased `dashboard:Painel da Adega` is reached, and the link is an edge to it as before. Only when no note answers does the target name a dashboard, whose name is what follows the prefix, trimmed and normalised to NFC. The prefix is written in lower case and in English in every notebook, as the keys of a `table` block are (§7.15); `[[Dashboard:X]]` is an ordinary link. A target with nothing after the prefix names no dashboard.
+
+That order keeps every note reachable: a name a note already carries is never taken from it, and the form needs no character a name cannot hold. It is the order §5.2 gives an alias, one step further: a name first, an alias next, and a dashboard only for a target neither answered.
+
+**A dashboard is named in a namespace of its own**, as a table is (§5.9): the name is compared, after NFC and with case folded, against the names of the notebook's dashboards and against nothing else. No note, alias, attachment or table is reached by it, and no other form reaches a dashboard.
+
+**Display.** A Reader draws the link as a navigation to the dashboard, showing the alias when one is present and the dashboard's name — the target without its prefix — otherwise. An anchor takes no part, as in any link (§5.2, step 10). An embed, `![[dashboard:Name]]`, expands nothing: it is drawn as a link to the dashboard, as an embed is wherever it cannot expand (§7.3).
+
+**A reference is never an edge.** The graph is between notes (§5.1): a dashboard appears in no graph and is no backlink of a note. What an implementation that keeps dashboards MAY show, from the dashboard's side, is the notes that link to it.
+
+**A name no dashboard carries is a pending reference.** It is kept, it is drawn as a pending link is (§7.4), it is reported as `dashboard-pending` (§7.13), it is never an error, and it resolves on its own the day the notebook keeps a dashboard of that name.
 
 ---
 
@@ -759,6 +776,8 @@ This form has two lineages that arrived at the same characters: GitHub's alerts,
 
 The type vocabulary is open. The five types of GitHub alerts — `note`, `tip`, `important`, `warning`, `caution` — MUST be recognised; a Reader SHOULD render an unknown type as a generic callout rather than as plain text.
 
+**The five are five kinds, and none is an alias of another.** A Reader SHOULD draw each of them so that a reader tells it from the other four — by its colour and its icon, as GitHub draws them — since an author who writes `[!important]` rather than `[!tip]`, or `[!caution]` rather than `[!warning]`, chose it. Obsidian draws `important` as a `tip` and `caution` as a `warning`; here the GitHub lineage decides, because a note written for GitHub tells them apart. The other words Obsidian gives a type — `hint` for a `tip`, `attention` for a `warning`, and the like — a Reader MAY draw as the type they stand for.
+
 A `[!type]` inside a code fence is not a callout. A conforming Reader therefore has to recognise callouts on the parsed document, not on the raw string.
 
 ### 7.2 Diagrams
@@ -775,6 +794,8 @@ The diagram language itself is not restated here. `mermaid` is an info string th
 
 `![[target]]` and `![[target#section]]` are embeds. A Reader SHOULD render the content of the target in place: the whole note for the plain form, the named section for the anchored form.
 
+**An embedded passage's headings take their level from where the embed sits.** Its first heading is drawn one level below the heading the embed sits under, and level 2 when no heading precedes the embed, since the note's name is its title; each heading after it keeps its distance from the first, and none goes past level 6. A section embedded under a level-2 heading therefore opens at level 3, whatever level it has in its own note, and several sections embedded in a row read as parts of the note they are in, not as titles of their own. The bytes of neither note change: what moves is the level drawn.
+
 Expansion MUST be limited to **one level**: an embed found inside embedded content is rendered as a link to its target. Without that limit, two notes that embed each other hang the page.
 
 A Reader SHOULD impose a ceiling on how many embeds one page expands, and MUST render the ones past the ceiling as links rather than dropping them.
@@ -787,7 +808,7 @@ An embed MUST NOT be expanded anywhere but on the reading surface. What an inter
 
 ### 7.4 Wikilinks
 
-A Reader MUST render a wikilink as a navigation to the resolved note, using the alias as the visible text when one is present. A wikilink whose target does not exist yet MUST be visibly distinguished from a resolved one, and MUST NOT be rendered as a broken link or hidden. A wikilink whose target writes a parameter reference is neither: it MUST be drawn as the parameter it holds, and not as a navigation (§7.14).
+A Reader MUST render a wikilink as a navigation to the resolved note, using the alias as the visible text when one is present. A wikilink that names a dashboard (§5.10) is a navigation to the dashboard, showing the alias or the dashboard's name, and a pending one is drawn as a pending link is. A wikilink whose target does not exist yet MUST be visibly distinguished from a resolved one, and MUST NOT be rendered as a broken link or hidden. A wikilink whose target writes a parameter reference is neither: it MUST be drawn as the parameter it holds, and not as a navigation (§7.14).
 
 ### 7.5 Marked text
 
@@ -945,9 +966,10 @@ A notice is placed by the line and column where it starts and ends, counted from
 | `raw-html` | notice | §7.9 | Raw HTML is drawn as text, tags and all |
 | `strikethrough-single-tilde` | notice | §4.3 | One tilde on each side strikes nothing, and the tildes stay on the page |
 | `link-pending` | hint | §7.4 | A wikilink no note answers is drawn as pending |
+| `dashboard-pending` | hint | §5.10 | A link to a dashboard the notebook does not keep is drawn as pending, until one of that name exists |
 | `embed-pending` | hint | §7.3 | An embed no note and no kept file answers is drawn as a pending link, not as content; so is an image whose destination names no host and no kept file answers (§5.8), whose description is drawn as pending text |
 | `table-unnamed` | notice | §7.15 | A `table` block whose `table` key is missing, empty or written twice names no table, and says so in place of one |
-| `table-key-unknown` | notice | §7.15 | A line of a `table` block that is not `key: value` with one of its seven keys: the block says so in place of the table |
+| `table-key-unknown` | notice | §7.15 | A line of a `table` block that is not `key: value` with one of its eight keys: the block says so in place of the table |
 | `table-key-invalid` | notice | §7.15 | A key of a `table` block written twice, or a value its key cannot read: the block says so in place of the table |
 | `table-column-unknown` | notice | §7.15 | A column the table does not have, named by a key of a `table` block or as a field of its `where`: the block says so in place of the table |
 | `table-filter-invalid` | notice | §7.15 | A `where` that is an error (§6.9): the block says so in place of the table |
@@ -960,7 +982,7 @@ A notice is placed by the line and column where it starts and ends, counted from
 | `properties-key-unknown` | notice | §7.18 | A line of a properties block that is not `key: value` with a key its place takes, a line at another indent than its siblings, or a key written twice, sets nothing |
 | `properties-value-invalid` | notice | §7.18 | A value its key does not take, or a medium written with a value other than `none`, sets nothing |
 
-The pending codes need the notebook: an implementation reports `link-pending` and `embed-pending` only when it knows which notes and files exist, and `table-pending` only when it knows which tables do; a pending link is a note still to write, and a pending table a table still to create, which is why they are hints. What depends on a table's columns — `table-column-unknown`, a `total` over a column that is not a number, and the errors of `where` that §6.9 leaves to the kind of a field — is reported only when the implementation knows them. An absent `aliases` or `tags` is a hint for the same reason: a reserved key is a guarantee, not a prohibition (§6.4). An empty value counts as absent. Text inside code, inside a comment (§7.6) or inside the frontmatter raises no notice of the body; the lines of a `table` block raise only its own. A notice of a `table` block is placed on the line of the key it is about, and `table-unnamed` on the line that opens the block; a line raises one notice at most, for the first of its mistakes in the order §7.15 lists them, and the columns of a key are checked only once its value can be read.
+The pending codes need the notebook: an implementation reports `link-pending` and `embed-pending` only when it knows which notes and files exist, `table-pending` only when it knows which tables do, and `dashboard-pending` only when it knows which dashboards do; a pending link is a note still to write, and a pending table a table still to create, which is why they are hints. What depends on a table's columns — `table-column-unknown`, a `total` over a column that is not a number, and the errors of `where` that §6.9 leaves to the kind of a field — is reported only when the implementation knows them. An absent `aliases` or `tags` is a hint for the same reason: a reserved key is a guarantee, not a prohibition (§6.4). An empty value counts as absent. Text inside code, inside a comment (§7.6) or inside the frontmatter raises no notice of the body; the lines of a `table` block raise only its own. A notice of a `table` block is placed on the line of the key it is about, and `table-unnamed` on the line that opens the block; a line raises one notice at most, for the first of its mistakes in the order §7.15 lists them, and the columns of a key are checked only once its value can be read.
 
 The table is data too: `spec.json` carries it as `notices`, and the conformance suite says which notices each of its inputs raises (§10).
 
@@ -1001,7 +1023,7 @@ A notebook created from a model holds no reference: each one is replaced by its 
 ````markdown
 ```table
 table: expenses
-columns: date, description, amount, status
+columns: date, description "Expense", amount, status
 where: status:pending date:2026-10
 sort: date desc
 page: 20
@@ -1011,25 +1033,26 @@ total: amount
 
 A fenced code block whose info string is `table` presents a table of the notebook (§5.9) through a query: the rows the query returns, in the order the block asks, a page at a time. **The block holds the question and never the answer**: the rows stay in the table, and the note keeps the same bytes whatever the table comes to hold. The form, a fenced block that draws what a query returns in place of itself, is Obsidian's `query` block (§2); the language of its filter is §6.9.
 
-**The lines.** Each line of the block is `key: value`: the key is what precedes the first `:` and the value what follows it, both trimmed, and blank lines are ignored. The keys are written in English in every notebook, as the reserved keys of the frontmatter are (§6.4), and there are seven:
+**The lines.** Each line of the block is `key: value`: the key is what precedes the first `:` and the value what follows it, both trimmed, and blank lines are ignored. The keys are written in English in every notebook, as the reserved keys of the frontmatter are (§6.4), and there are eight:
 
 | Key | Value | When absent |
 |---|---|---|
 | `table` | The name of the table (§5.9). Required | The block names no table |
-| `columns` | Column names separated by commas, in the order they are drawn | Every column, in the table's own order |
+| `columns` | Column names separated by commas, in the order they are drawn, each optionally followed by the label its header shows, in double quotes: `abrir_ate "Open until"`. A comma inside a label is part of it | Every column, in the table's own order, each under its name |
 | `where` | A query (§6.9) whose fields are columns | Every row |
 | `sort` | Column names separated by commas, each followed by `asc` or `desc`, or by nothing for `asc`; the first decides, and each next one breaks the ties of those before it | The order the rows were added in |
 | `page` | Rows per page, a whole number from 1 to 100, in digits | 25 |
 | `total` | A column of kind `number`, among those drawn, whose sum over every row the filter returns closes the table — not the sum of one page | No total |
+| `format` | Columns of kind `number`, among those drawn, separated by commas, each followed by `plain`: its values, and its total, are written as their digits, with the reader's decimal separator and no separator between groups, as a year or a code is written | Every number in the reader's locale, its digits grouped |
 | `title` | Text: what names the table in a contents and on its appendix (§7.17) | The table's name |
 
-A key with an empty value is absent. A column is named as a field of a query is (§6.9), with case and marks folded, so `descricao` names `Descrição`; the header shows each column as the table writes it, whatever the block wrote.
+A key with an empty value is absent. A column is named as a field of a query is (§6.9), with case and marks folded, so `descricao` names `Descrição`; the header shows each column under the label the block gives it, else as the table writes it, whatever the block wrote.
 
 **The order of rows**, whether a key or a reader asks for it: numbers as numbers, dates in ISO 8601, which orders as text, booleans `false` first, and text and lists by their folded text (§6.9). An empty value comes last in either direction, and rows that tie keep the order they were added in.
 
-**A block that cannot be read is drawn as what is wrong with it**, in place of the table, and never as an empty table or as nothing. That is a block whose `table` key is missing, empty or written twice; a line that is not `key: value`, or whose key is not one of the seven; another key written twice; a value its key cannot read — a column listed twice in one key, a name that is not one word (§5.9), a direction other than `asc` and `desc`, a `page` outside 1 to 100, a `total` over a column that is not a number or is not drawn; a column the table does not have, in a key or as a field of `where`; a `where` that is an error (§6.9); and a table the notebook does not keep. Each is a notice (§7.13). A block's mistake stays in the block: the rest of the note draws as written.
+**A block that cannot be read is drawn as what is wrong with it**, in place of the table, and never as an empty table or as nothing. That is a block whose `table` key is missing, empty or written twice; a line that is not `key: value`, or whose key is not one of the eight; another key written twice; a value its key cannot read — a column listed twice in one key, a name that is not one word (§5.9), a label never closed, empty or followed by more words, a direction other than `asc` and `desc`, a `page` outside 1 to 100, a `total` over a column that is not a number or is not drawn, a format other than `plain`, or one over a column that is not a number or is not drawn; a column the table does not have, in a key or as a field of `where`; a `where` that is an error (§6.9); and a table the notebook does not keep. Each is a notice (§7.13). A block's mistake stays in the block: the rest of the note draws as written.
 
-**Drawing.** A Reader that reaches the notebook's tables MUST draw the block as a table: a header, the rows of one page, a way to the other pages when there are more, and the total, when there is one, under its column. A value is drawn in the reader's locale — a number with the reader's separators, a date in the reader's form, a boolean in the reader's words, a list as its items — and always **as text**: nothing in a row is parsed as Markdown, so a `[[link]]` or a `<b>` a row holds is its characters. That keeps rows out of the graph and raw HTML off the page (§7.9).
+**Drawing.** A Reader that reaches the notebook's tables MUST draw the block as a table: a header, the rows of one page, a way to the other pages when there are more, and the total, when there is one, under its column. A value is drawn in the reader's locale — a number with the reader's separators, or as its digits in the `plain` format, a date in the reader's form, a boolean in the reader's words, a list as its items — and always **as text**: nothing in a row is parsed as Markdown, so a `[[link]]` or a `<b>` a row holds is its characters. That keeps rows out of the graph and raw HTML off the page (§7.9).
 
 **The reader's order.** A Reader MAY let a person sort by a column from its header. That order is the reader's and lasts while they read: it MUST NOT change the bytes of the note, and the note opens again in the order its block declares.
 
@@ -1230,7 +1253,7 @@ It exists so that a specification and an implementation cannot drift apart in pr
 
 A case MAY also carry the parameters its input references (§7.14): the names a Reader draws as parameters, and an implementation that creates a notebook from a model fills in, compared after NFC.
 
-A case MAY also carry the tables its input references (§5.9), and its notebook MAY keep tables, each a name and its columns with their kinds: what a table reference resolves to, and the notices that depend on a table's columns (§7.15), are claims about them.
+A case MAY also carry the tables its input references (§5.9), and its notebook MAY keep tables, each a name and its columns with their kinds: what a table reference resolves to, and the notices that depend on a table's columns (§7.15), are claims about them. Its notebook MAY keep dashboards too, each a name, for what a link to a dashboard resolves to (§5.10).
 
 A case MAY also carry the notices its input raises (§7.13), and an implementation that reports notices SHOULD produce exactly those. An implementation claiming the Indexer role SHOULD run the suite in its own continuous integration. See [`tests/README.md`](tests/README.md) for the format.
 
@@ -1294,6 +1317,7 @@ Every form this document declares, in one table. The last column is the section 
 | Wikilink with anchor | `[[Target#Section]]` | The same edge; the anchor is display | 5.2 |
 | Embed | `![[Target note]]` | The same edge, plus transclusion | 5.7, 7.3 |
 | Markdown link to a note | `[text](Target%20note)` | An edge, by name, once the path and the extension are discarded | 5.1, 5.2 |
+| Link to a dashboard | `[[dashboard:Name]]` | A navigation to the dashboard of that name when no note answers the target; never an edge; pending when none exists | 5.10 |
 | Frontmatter block | `---` on line 1 | The only source of attributes | 6.1 |
 | Short value | `key: value` | An `enum` attribute | 6.3 |
 | List value | `key: [a, b]` | A `list` attribute, each value on its own | 6.3 |

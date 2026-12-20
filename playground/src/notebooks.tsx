@@ -118,6 +118,16 @@ function notesTable(notebook: Notebook): { table: SampleTable; addresses: Map<Ta
   };
 }
 
+/**
+ * The dashboards each notebook keeps (`SPEC.md` §5.10, #200), by name compared after NFC with case
+ * folded. The playground draws no dashboard page, so each leads to the note whose tables it would
+ * draw over.
+ */
+export const DASHBOARDS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  enologia: { 'painel da safra': '03 Safras/Safra 2026 · Serra Gaúcha.md' },
+  'continuity-engineering': { 'recovery objectives': '01 Objectives/Recovery Time Objective.md' },
+};
+
 /** The host contract over one notebook, which is what MemorySmith gives the reading page. */
 export function hostOf(notebook: Notebook, fileOf: (name: string) => KeptFile | null, go: (address: string) => void = () => undefined): NoteHost {
   const one = (name: string): Note | null => {
@@ -149,6 +159,12 @@ export function hostOf(notebook: Notebook, fileOf: (name: string) => KeptFile | 
       return note ? { markdown: note.markdown, name: note.name, address } : null;
     },
     keeps: (name) => notebook.files.includes(name.normalize('NFC')),
+    // Where a `[[dashboard:Name]]` no note answers leads, or `null` for a dashboard the notebook does not keep (#200).
+    dashboardAddress: (name) => {
+      const path = DASHBOARDS[notebook.slug]?.[name.normalize('NFC').toLowerCase()];
+      const note = path === undefined ? undefined : notebook.notes.find((each) => each.path === path);
+      return note ? addressOf(note) : null;
+    },
     // The rows a `table` block asks for, answered from the sample tables as MemorySmith answers from its own (#138).
     queryTable: async (request) => {
       const wanted = request.table.normalize('NFC').toLowerCase();

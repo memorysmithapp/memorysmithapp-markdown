@@ -25,9 +25,11 @@ import { followable } from './address.js';
 import {
   checkTableBlock,
   fold,
+  type DrawnColumn,
   readTableBlock,
   type TableBlock,
   type TableColumn,
+  type TableFormat,
   type TablePage,
   type TableProblem,
   type TableRow,
@@ -54,7 +56,7 @@ export function DataTable({ source, fallback }: { readonly source: string; reado
   // The row a reader opened, where the host shows none itself (#163).
   const [opened, setOpened] = useState<TableRowView | null>(null);
   // Each column's width on the screen, by its folded name, fixed by the first answer (#163).
-  const widths = useRef(new Map<string, number | null>());
+  const widths = useRef(new Map<string, Width>());
   const [page, setPage] = useState(1);
   // The reader's order, from a header: theirs alone, and gone when the note is opened again.
   const [order, setOrder] = useState<readonly TableSortKey[] | null>(null);
@@ -110,11 +112,11 @@ export function DataTable({ source, fallback }: { readonly source: string; reado
     );
   }
 
-  const columns = drawnColumns(answer.schema.columns, block.columns);
+  const columns = drawnColumns(answer.schema.columns, block);
   const pages = Math.max(1, Math.ceil(answer.count / block.page));
   const shown = Math.min(page, pages);
   const current = order ?? block.sort ?? [];
-  const sortBy = (column: TableColumn): void => {
+  const sortBy = (column: DrawnColumn): void => {
     const first = current[0];
     const descending = first !== undefined && fold(first.column) === fold(column.name) && !first.descending;
     setOrder([{ column: column.name, descending }]);
@@ -130,7 +132,7 @@ export function DataTable({ source, fallback }: { readonly source: string; reado
   // drawn, else the first.
   const named = answer.linkColumn ? columns.findIndex((column) => fold(column.name) === fold(answer.linkColumn!)) : -1;
   const linkAt = answer.links ? (named === -1 ? 0 : named) : -1;
-  const cellOf = (row: TableRow, index: number, column: TableColumn, at: number): ReactNode => {
+  const cellOf = (row: TableRow, index: number, column: DrawnColumn, at: number): ReactNode => {
     const value = formatValue(row[column.name] ?? null, column, strings);
     const address = at === linkAt ? (answer.links?.[index] ?? null) : null;
     return address === null || value === '' ? value : <RowLink href={address}>{value}</RowLink>;
@@ -148,7 +150,7 @@ export function DataTable({ source, fallback }: { readonly source: string; reado
           {layout && (
             <colgroup>
               {layout.widths.map((width, index) => (
-                <col key={columns[index]!.name} style={width ? { width } : undefined} />
+                <col key={columns[index]!.name} style={{ width }} />
               ))}
             </colgroup>
           )}
@@ -160,10 +162,10 @@ export function DataTable({ source, fallback }: { readonly source: string; reado
                 return (
                   <th key={column.name} aria-sort={sorted} className={alignOf(column)}>
                     {printing ? (
-                      <span className="data-table-sort">{column.name}</span>
+                      <span className="data-table-sort">{column.label}</span>
                     ) : (
-                      <button type="button" className="data-table-sort" title={strings.tableSortBy(column.name)} onClick={() => sortBy(column)}>
-                        {column.name}
+                      <button type="button" className="data-table-sort" title={strings.tableSortBy(column.label)} onClick={() => sortBy(column)}>
+                        {column.label}
                         {sorted && <span aria-hidden="true">{sorted === 'ascending' ? ' ▲' : ' ▼'}</span>}
                       </button>
                     )}
@@ -230,7 +232,7 @@ export function DataTable({ source, fallback }: { readonly source: string; reado
               <tr>
                 {columns.map((column, index) => (
                   <td key={column.name} className={alignOf(column)}>
-                    {index === totalAt ? formatNumber(answer.total!, strings.locale) : index === 0 ? strings.tableTotal : null}
+                    {index === totalAt ? formatNumber(answer.total!, strings.locale, column.format) : index === 0 ? strings.tableTotal : null}
                   </td>
                 ))}
               </tr>
@@ -329,7 +331,7 @@ function RowDialog({ view, onClose }: { readonly view: TableRowView; readonly on
         <dl>
           {view.columns.map((column, index) => (
             <div key={column.name}>
-              <dt>{column.name}</dt>
+              <dt>{column.label}</dt>
               <dd className={alignOf(column)}>{view.values[index]}</dd>
             </div>
           ))}
@@ -360,68 +362,101 @@ function TableProblems({ block, source, problems }: { readonly block: TableBlock
   );
 }
 
-/** The columns a block draws, as the table writes them: the ones it names, in its order, or all. */
-function drawnColumns(schema: readonly TableColumn[], named: readonly string[] | null): TableColumn[] {
-  if (named === null) return [...schema];
-  return named.map((name) => schema.find((column) => fold(column.name) === fold(name))).filter((column): column is TableColumn => column !== undefined);
+/**
+ * The columns a block draws: the ones it names, in its order, or all, each under the label the block
+ * gives it, else its name as the table writes it (#196), and written in the format the block gives it (#197).
+ */
+function drawnColumns(schema: readonly TableColumn[], block: TableBlock): DrawnColumn[] {
+  const chosen =
+    block.columns === null
+      ? [...schema]
+      : block.columns.map((name) => schema.find((column) => fold(column.name) === fold(name))).filter((column): column is TableColumn => column !== undefined);
+  return chosen.map((column) => ({
+    name: column.name,
+    kind: column.kind,
+    label: block.labels[fold(column.name)] ?? column.name,
+    format: block.formats?.find((each) => fold(each.column) === fold(column.name))?.format ?? null,
+  }));
 }
 
 /**
  * How a block lays its columns out on the screen (#163): at the width of the block, a date, a number
  * and a yes or no as wide as their drawn values need, and the text and list columns sharing the
- * rest. A column's width is fixed the first time it is drawn and kept in `known`, so no page and no
- * order moves it; a longer value later ends in an ellipsis, as a long text does, and its row shows
- * it whole. Below the width the fixed columns and a least share for each text column take, the
- * block scrolls sideways.
+ * rest in proportion to what they hold (#196), so a long name takes more room than a short code.
+ * A column's width is fixed the first time it is drawn and kept in `known`, so no page and no order
+ * moves it; a longer value later ends in an ellipsis, as a long text does, and its row shows it
+ * whole. Below the width the fixed columns and a least share for each text column take, the block
+ * scrolls sideways.
  */
 function layoutOf(
-  columns: readonly TableColumn[],
+  columns: readonly DrawnColumn[],
   answer: TablePage,
   totalAt: number,
   strings: { readonly locale: string; readonly yes: string; readonly no: string },
-  known: Map<string, number | null>,
-): { readonly widths: readonly (string | null)[]; readonly minWidth: string } {
+  known: Map<string, Width>,
+): { readonly widths: readonly string[]; readonly minWidth: string } {
   const sizes = columns.map((column, index) => {
     const key = fold(column.name);
-    if (!known.has(key)) known.set(key, characters(column, answer, index === totalAt, strings));
-    return known.get(key) ?? null;
+    if (!known.has(key)) known.set(key, widthOf(column, answer, index === totalAt, strings));
+    return known.get(key)!;
   });
-  const fixed = sizes.filter((size): size is number => size !== null);
-  const shared = sizes.length - fixed.length;
+  const fixed = sizes.flatMap((size) => (size.kind === 'fixed' ? [size.characters] : []));
+  const shares = sizes.flatMap((size) => (size.kind === 'share' ? [size.characters] : []));
   const sum = fixed.reduce((total, size) => total + size, 0);
+  const weight = shares.reduce((total, size) => total + size, 0);
   return {
-    widths: sizes.map((size) => (size === null ? null : `calc(${size}ch + ${CELL_SPACE})`)),
-    minWidth: `calc(${sum}ch + ${fixed.length} * ${CELL_SPACE} + ${shared} * ${TEXT_LEAST})`,
+    // A text column's width is its share of the block: the browser gives each fixed column its
+    // width and narrows the shares in proportion, so they split what is left as their weights do.
+    widths: sizes.map((size) => (size.kind === 'fixed' ? `calc(${size.characters}ch + ${CELL_SPACE})` : `${((size.characters / weight) * 100).toFixed(3)}%`)),
+    minWidth: `calc(${sum}ch + ${fixed.length} * ${CELL_SPACE} + ${shares.length} * ${TEXT_LEAST})`,
   };
 }
+
+/**
+ * A column's width on the screen: a number of characters for a date, a number and a yes or no, and
+ * for a text or a list column the characters its values hold, which weigh its share of the rest.
+ */
+type Width = { readonly kind: 'fixed'; readonly characters: number } | { readonly kind: 'share'; readonly characters: number };
 
 /** What a cell takes beside its text: its padding and its rule. */
 const CELL_SPACE = '1.25rem';
 /** The least a text column keeps before the block scrolls sideways. */
 const TEXT_LEAST = '8rem';
 
-/** How many characters wide a column's drawn values are, or `null` for a column that shares what is left. */
-function characters(column: TableColumn, answer: TablePage, isTotal: boolean, strings: { readonly locale: string; readonly yes: string; readonly no: string }): number | null {
-  if (column.kind === 'text' || column.kind === 'list') return null;
+/** The least and the most characters a text column's values weigh, so one long value takes no whole block. */
+const SHARE_LEAST = 6;
+const SHARE_MOST = 40;
+
+/** How many characters wide a column's drawn values are, and whether it is fixed at that or shares what is left. */
+function widthOf(column: DrawnColumn, answer: TablePage, isTotal: boolean, strings: { readonly locale: string; readonly yes: string; readonly no: string }): Width {
   const drawn: string[] = answer.rows.map((row) => formatValue(row[column.name] ?? null, column, strings));
-  if (isTotal && answer.total !== null) drawn.push(formatNumber(answer.total, strings.locale));
+  if (column.kind === 'text' || column.kind === 'list') {
+    // The header weighs as much as a value: a label longer than every value still wants to be read.
+    const longest = Math.max([...column.label].length + 2, ...drawn.map((value) => [...value].length));
+    return { kind: 'share', characters: Math.min(SHARE_MOST, Math.max(SHARE_LEAST, longest)) };
+  }
+  if (isTotal && answer.total !== null) drawn.push(formatNumber(answer.total, strings.locale, column.format));
   if (column.kind === 'boolean') drawn.push(strings.yes, strings.no);
   if (column.kind === 'date' && !drawn.some((value) => value !== '')) drawn.push(formatDate('2000-12-28', strings.locale) ?? '');
   // The header shows its name and the arrow of an order, and may end in an ellipsis past a few words.
-  const header = Math.min([...column.name].length + 2, 16);
+  const header = Math.min([...column.label].length + 2, 16);
   // A letter of a date or a word is about as wide as a digit, some a little wider.
-  return Math.max(header, Math.ceil(Math.max(4, ...drawn.map((value) => [...value].length)) * 1.1));
+  return { kind: 'fixed', characters: Math.max(header, Math.ceil(Math.max(4, ...drawn.map((value) => [...value].length)) * 1.1)) };
 }
 
 const alignOf = (column: TableColumn): string | undefined =>
   column.kind === 'number' ? 'data-table-number' : column.kind === 'date' ? 'data-table-date' : undefined;
 
-/** A value as the reader's locale writes it, and as text. */
-export function formatValue(value: TableValue, column: TableColumn, strings: { readonly locale: string; readonly yes: string; readonly no: string }): string {
+/** A value as the reader's locale writes it, and as text; a number in the format its column is given (#197). */
+export function formatValue(
+  value: TableValue,
+  column: TableColumn & { readonly format?: TableFormat | null },
+  strings: { readonly locale: string; readonly yes: string; readonly no: string },
+): string {
   if (value === null || value === '') return '';
   if (Array.isArray(value)) return value.join(', ');
   if (column.kind === 'boolean') return value === true || value === 'true' ? strings.yes : value === false || value === 'false' ? strings.no : String(value);
-  if (column.kind === 'number') return formatNumber(String(value), strings.locale);
+  if (column.kind === 'number') return formatNumber(String(value), strings.locale, column.format ?? null);
   if (column.kind === 'date') return formatDate(String(value), strings.locale) ?? String(value);
   return String(value);
 }
@@ -429,15 +464,17 @@ export function formatValue(value: TableValue, column: TableColumn, strings: { r
 /**
  * A number from its digits, in the reader's locale. `Intl.NumberFormat` reads a string as the
  * decimal it writes, so no digit is lost to a floating point; what is not a number stays as typed.
+ * In the `plain` format (#197) no separator stands between groups of digits, so a year reads 2023;
+ * the decimal separator stays the reader's.
  */
-export function formatNumber(digits: string, locale: string): string {
+export function formatNumber(digits: string, locale: string, format: TableFormat | null = null): string {
   const typed = digits.trim();
   const match = /^-?\d+(?:\.(\d+))?$/.exec(typed);
   if (!match) return typed;
   const fraction = match[1]?.length ?? 0;
   try {
-    const format = new Intl.NumberFormat(locale, { minimumFractionDigits: fraction, maximumFractionDigits: fraction });
-    return format.format(typed as unknown as number);
+    const writer = new Intl.NumberFormat(locale, { minimumFractionDigits: fraction, maximumFractionDigits: fraction, useGrouping: format !== 'plain' });
+    return writer.format(typed as unknown as number);
   } catch {
     return typed;
   }

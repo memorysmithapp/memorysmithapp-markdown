@@ -3015,6 +3015,306 @@
         { "code": "table-filter-invalid", "line": 20 },
         { "code": "table-filter-invalid", "line": 25 }
       ]
+    },
+    {
+      "id": "dashboard/a-link-no-note-answers-names-the-dashboard",
+      "notation": "dashboard-link",
+      "notebook": {
+        "dashboards": [
+          "Painel da Adega"
+        ]
+      },
+      "markdown": "---\nname: Note\naliases: [note]\ntags: [example]\n---\n# Title\n\nThe figures are in [[dashboard:Painel da Adega]].\n",
+      "links": [
+        {
+          "name": "dashboard:Painel da Adega",
+          "anchor": null
+        }
+      ],
+      "resolution": [
+        {
+          "target": "dashboard:Painel da Adega",
+          "kind": "dashboard",
+          "edges": 0
+        }
+      ],
+      "notices": []
+    },
+    {
+      "id": "dashboard/a-note-of-that-name-is-reached-first",
+      "notation": "dashboard-link",
+      "notebook": {
+        "notes": [
+          "---\nname: \"dashboard:Painel da Adega\"\n---\n# A note\n"
+        ],
+        "dashboards": [
+          "Painel da Adega"
+        ]
+      },
+      "markdown": "---\nname: Note\naliases: [note]\ntags: [example]\n---\n# Title\n\nThe figures are in [[dashboard:Painel da Adega]].\n",
+      "links": [
+        {
+          "name": "dashboard:Painel da Adega",
+          "anchor": null
+        }
+      ],
+      "resolution": [
+        {
+          "target": "dashboard:Painel da Adega",
+          "kind": "note",
+          "edges": 1
+        }
+      ],
+      "notices": []
+    },
+    {
+      "id": "dashboard/a-note-of-that-alias-is-reached-first",
+      "notation": "dashboard-link",
+      "notebook": {
+        "notes": [
+          "---\nname: Adega\naliases: [\"dashboard:Painel da Adega\"]\n---\n# A note\n"
+        ],
+        "dashboards": [
+          "Painel da Adega"
+        ]
+      },
+      "markdown": "---\nname: Note\naliases: [note]\ntags: [example]\n---\n# Title\n\nThe figures are in [[dashboard:Painel da Adega]].\n",
+      "links": [
+        {
+          "name": "dashboard:Painel da Adega",
+          "anchor": null
+        }
+      ],
+      "resolution": [
+        {
+          "target": "dashboard:Painel da Adega",
+          "kind": "note",
+          "edges": 1
+        }
+      ],
+      "notices": []
+    },
+    {
+      "id": "dashboard/the-name-is-trimmed-and-compared-with-case-folded",
+      "notation": "dashboard-link",
+      "notebook": {
+        "dashboards": [
+          "Painel da Adega"
+        ]
+      },
+      "markdown": "---\nname: Note\naliases: [note]\ntags: [example]\n---\n# Title\n\nThe figures are in [[dashboard: painel da adega|the cellar's dashboard]] and [[dashboard:PAINEL DA ADEGA#Safra]].\n",
+      "links": [
+        {
+          "name": "dashboard: painel da adega",
+          "anchor": null
+        },
+        {
+          "name": "dashboard:PAINEL DA ADEGA",
+          "anchor": "Safra"
+        }
+      ],
+      "resolution": [
+        {
+          "target": "dashboard: painel da adega",
+          "kind": "dashboard",
+          "edges": 0
+        },
+        {
+          "target": "dashboard:PAINEL DA ADEGA",
+          "kind": "dashboard",
+          "edges": 0
+        }
+      ],
+      "notices": []
+    },
+    {
+      "id": "dashboard/an-embed-of-a-dashboard-is-its-link",
+      "notation": "dashboard-link",
+      "notebook": {
+        "dashboards": [
+          "Painel da Adega"
+        ]
+      },
+      "markdown": "---\nname: Note\naliases: [note]\ntags: [example]\n---\n# Title\n\n![[dashboard:Painel da Adega]]\n",
+      "links": [
+        {
+          "name": "dashboard:Painel da Adega",
+          "anchor": null
+        }
+      ],
+      "resolution": [
+        {
+          "target": "dashboard:Painel da Adega",
+          "kind": "dashboard",
+          "edges": 0
+        }
+      ],
+      "notices": []
+    },
+    {
+      "id": "dashboard/the-prefix-is-written-in-lower-case",
+      "notation": "dashboard-link",
+      "notebook": {
+        "dashboards": [
+          "Painel da Adega"
+        ]
+      },
+      "markdown": "---\nname: Note\naliases: [note]\ntags: [example]\n---\n# Title\n\nThe figures are in [[Dashboard:Painel da Adega]].\n",
+      "links": [
+        {
+          "name": "Dashboard:Painel da Adega",
+          "anchor": null
+        }
+      ],
+      "resolution": [
+        {
+          "target": "Dashboard:Painel da Adega",
+          "kind": "pending",
+          "edges": 0
+        }
+      ],
+      "notices": [
+        {
+          "code": "link-pending",
+          "line": 8
+        }
+      ]
+    },
+    {
+      "id": "dashboard/the-prefix-alone-names-no-dashboard",
+      "notation": "dashboard-link",
+      "notebook": {
+        "dashboards": [
+          "Painel da Adega"
+        ]
+      },
+      "markdown": "---\nname: Note\naliases: [note]\ntags: [example]\n---\n# Title\n\nThe figures are in [[dashboard:]].\n",
+      "links": [
+        {
+          "name": "dashboard:",
+          "anchor": null
+        }
+      ],
+      "resolution": [
+        {
+          "target": "dashboard:",
+          "kind": "pending",
+          "edges": 0
+        }
+      ],
+      "notices": [
+        {
+          "code": "link-pending",
+          "line": 8
+        }
+      ]
+    },
+    {
+      "id": "notice/dashboard-pending",
+      "notation": "dashboard-link",
+      "notebook": {
+        "dashboards": [
+          "Painel da Adega"
+        ]
+      },
+      "markdown": "---\nname: Note\naliases: [note]\ntags: [example]\n---\n# Title\n\nThe figures are in [[dashboard:Painel da Vinícola]].\n\n![[dashboard:Painel da Vinícola]]\n",
+      "links": [
+        {
+          "name": "dashboard:Painel da Vinícola",
+          "anchor": null
+        }
+      ],
+      "resolution": [
+        {
+          "target": "dashboard:Painel da Vinícola",
+          "kind": "pending",
+          "edges": 0
+        }
+      ],
+      "notices": [
+        {
+          "code": "dashboard-pending",
+          "line": 8
+        },
+        {
+          "code": "dashboard-pending",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "id": "notice/table-a-column-takes-a-label-in-double-quotes",
+      "notation": "table-block",
+      "markdown": "---\nname: Note\naliases: [note]\ntags: [example]\n---\n# Title\n\n```table\ntable: wines\ncolumns: nome \"Vinho\", abrir_ate \"Abrir até, no máximo\", safra\n```\n\n```table\ntable: wines\ncolumns: nome \"Vinho\n```\n\n```table\ntable: wines\ncolumns: nome \"\"\n```\n\n```table\ntable: wines\ncolumns: nome \"Vinho\" tinto\n```\n",
+      "notices": [
+        {
+          "code": "table-key-invalid",
+          "line": 15
+        },
+        {
+          "code": "table-key-invalid",
+          "line": 20
+        },
+        {
+          "code": "table-key-invalid",
+          "line": 25
+        }
+      ]
+    },
+    {
+      "id": "notice/table-format-is-plain-over-a-drawn-number-column",
+      "notation": "table-block",
+      "notebook": {
+        "tables": [
+          {
+            "name": "wines",
+            "columns": [
+              {
+                "name": "nome",
+                "kind": "text"
+              },
+              {
+                "name": "safra",
+                "kind": "number"
+              },
+              {
+                "name": "preço",
+                "kind": "number"
+              },
+              {
+                "name": "região",
+                "kind": "text"
+              }
+            ]
+          }
+        ]
+      },
+      "markdown": "---\nname: Note\naliases: [note]\ntags: [example]\n---\n# Title\n\n```table\ntable: wines\nformat: safra plain, preço plain\n```\n\n```table\ntable: wines\nformat: safra grouped\n```\n\n```table\ntable: wines\nformat: nome plain\n```\n\n```table\ntable: wines\ncolumns: nome, preço\nformat: safra plain\n```\n\n```table\ntable: wines\nformat: vintage plain\n```\n",
+      "resolution": [
+        {
+          "target": "wines",
+          "kind": "table",
+          "edges": 0
+        }
+      ],
+      "notices": [
+        {
+          "code": "table-key-invalid",
+          "line": 15
+        },
+        {
+          "code": "table-key-invalid",
+          "line": 20
+        },
+        {
+          "code": "table-key-invalid",
+          "line": 26
+        },
+        {
+          "code": "table-column-unknown",
+          "line": 31
+        }
+      ]
     }
   ]
 }

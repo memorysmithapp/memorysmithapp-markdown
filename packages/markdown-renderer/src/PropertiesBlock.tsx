@@ -26,7 +26,7 @@ import {
 import type { PropertiesPlan } from './properties-block.js';
 import type { ContentsMedium } from './contents.js';
 import { drawSlot, useSlot } from './slots.js';
-import { wikilinkAddress } from './wikilink-address.js';
+import { addressOf, wikilinkAddress } from './wikilink-address.js';
 
 /**
  * Text as it was typed, with each parameter it writes drawn as one (§7.14): a value of the
@@ -69,7 +69,7 @@ function useValue(): (text: string) => ReactNode {
         const target = wikiTarget.trim();
         const name = target.split('#')[0]?.trim() ?? '';
         // A target that writes a parameter leads nowhere until a notebook is created from the model.
-        const address = hasParameterReference(name) ? 'parameter:' : name ? wikilinkAddress(host, name.normalize('NFC')) : null;
+        const address = hasParameterReference(name) ? 'parameter:' : name ? addressOf(wikilinkAddress(host, name.normalize('NFC'))) : null;
         parts.push(
           <MarkdownAnchor key={at} href={address ?? `pending:${encodeURIComponent(name)}`}>
             {drawn(wikiLabel?.trim() || target)}

@@ -44,15 +44,16 @@
  */
 
 /**
- * `pending:`, `attachment:`, `choice:` and `parameter:` are this surface's own:
- * a wikilink that matched no note, a reference to a file the notebook keeps
- * beside its notes, a wikilink several notes may answer, and a wikilink whose
- * target writes a parameter (§7.14). None of them leaves the page
+ * `pending:`, `pending-dashboard:`, `attachment:`, `choice:` and `parameter:`
+ * are this surface's own: a wikilink that matched no note, one naming a
+ * dashboard the notebook does not keep (§5.10), a reference to a file the
+ * notebook keeps beside its notes, a wikilink several notes may answer, and a
+ * wikilink whose target writes a parameter (§7.14). None of them leaves the page
  * — the anchor of the surface turns each into what it is — and they are listed
  * here so the filter does not empty them into the refusal case, which says
  * something else entirely.
  */
-const ALLOWED_SCHEME = /^(https?|mailto|pending|attachment|choice|parameter):/i;
+const ALLOWED_SCHEME = /^(https?|mailto|pending|pending-dashboard|attachment|choice|parameter):/i;
 
 /** Anything of the shape `word:`, which is what makes an address absolute. */
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;

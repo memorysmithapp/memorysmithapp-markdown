@@ -42,6 +42,12 @@ export interface NoteHost {
   /** Goes to an internal address, through the host's router. Defaults to `location.assign`. */
   readonly navigate?: (address: string) => void;
   /**
+   * The address of the dashboard of that name the notebook keeps, the name compared after NFC with
+   * case folded, or `null` when it keeps none (§5.10, #200). With it, a `[[dashboard:Name]]` no
+   * note answers leads to the dashboard, or is pending; without it, it is an ordinary link.
+   */
+  readonly dashboardAddress?: (name: string) => string | null;
+  /**
    * The note a target names, for an embed to draw in place: its body as the host keeps it, its name
    * and its address. Asked only for a target exactly one note reaches; `null` draws the embed as
    * pending. Without it, every embed of a note is pending. The package never fetches. In edit mode
@@ -338,6 +344,7 @@ export const HOST_KEYS = Object.keys({
   choose: 1,
   targetAddress: 1,
   navigate: 1,
+  dashboardAddress: 1,
   loadNote: 1,
   loadNoteAt: 1,
   noteAddress: 1,
@@ -370,6 +377,7 @@ export interface ResolvedHost {
   readonly choose: ((name: string) => Promise<LinkChoices>) | null;
   readonly targetAddress: (name: string) => string | null;
   readonly navigate: (address: string) => void;
+  readonly dashboardAddress: ((name: string) => string | null) | null;
   readonly remoteNotice: boolean;
   readonly loadNote: ((name: string) => Promise<EmbeddedNote | null>) | null;
   readonly loadNoteAt: ((address: string) => Promise<EmbeddedNote | null>) | null;
@@ -424,6 +432,7 @@ export function resolveHost(host: NoteHost): ResolvedHost {
     choose: host.choose ?? null,
     targetAddress: host.targetAddress ?? nothing,
     navigate: host.navigate ?? ((address) => window.location.assign(address)),
+    dashboardAddress: host.dashboardAddress ?? null,
     remoteNotice: host.remoteNotice ?? true,
     loadNote: host.loadNote ?? null,
     loadNoteAt: host.loadNoteAt ?? null,

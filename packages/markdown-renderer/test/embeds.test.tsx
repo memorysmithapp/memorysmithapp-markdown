@@ -37,7 +37,9 @@ describe('an embed of a note', () => {
     const note = await draw('Antes.\n\n![[Norma 4.2]]\n\nDepois.', notebook({ 'Norma 4.2': NORMA }));
     await settle();
     const figure = note.container.querySelector('figure.embed');
-    expect(figure?.querySelector('.embed-body h1')?.textContent).toBe('Norma 4.2');
+    // Under the note's title alone, the embedded note's first heading is a level-2 one (§7.3, #199).
+    expect(figure?.querySelector('.embed-body h2')?.textContent).toBe('Norma 4.2');
+    expect(figure?.querySelector('.embed-body h3')?.textContent).toBe('Exceções');
     expect(figure?.textContent).not.toContain('name:');
     const caption = figure?.querySelector('figcaption.embed-source a');
     expect(caption?.textContent).toBe('Norma 4.2');
@@ -103,6 +105,47 @@ describe('an embed of a note', () => {
     const note = await draw('![[x]]', host);
     await settle();
     expect(note.container.querySelector('figcaption')?.innerHTML).toBe('Unnamed note');
+    note.unmount();
+  });
+});
+
+describe('the level of an embedded passage’s headings (#199)', () => {
+  const levels = (container: HTMLElement): string[] =>
+    [...container.querySelectorAll('.embed-body :is(h1, h2, h3, h4, h5, h6)')].map((heading) => `${heading.tagName.toLowerCase()} ${heading.textContent}`);
+
+  it('opens one level below the heading the embed sits under', async () => {
+    const note = await draw('# Manual\n\n## Perguntas\n\n![[Norma 4.2#Exceções]]\n', notebook({ 'Norma 4.2': NORMA }));
+    await settle();
+    expect(levels(note.container)).toEqual(['h3 Exceções']);
+    note.unmount();
+  });
+
+  it('lowers a level-1 section the same way, and keeps the distance of the headings under it', async () => {
+    const note = await draw('# Manual\n\n## Perguntas\n\n![[Norma 4.2#Norma 4.2]]\n', notebook({ 'Norma 4.2': NORMA }));
+    await settle();
+    expect(levels(note.container)).toEqual(['h3 Norma 4.2', 'h4 Exceções', 'h4 Vigência']);
+    note.unmount();
+  });
+
+  it('reads several sections in a row as parts of the section they sit in', async () => {
+    const note = await draw('# Manual\n\n### Detalhes\n\n![[Norma 4.2#Exceções]]\n\n![[Norma 4.2#Vigência]]\n', notebook({ 'Norma 4.2': NORMA }));
+    await settle();
+    expect(levels(note.container)).toEqual(['h4 Exceções', 'h4 Vigência']);
+    note.unmount();
+  });
+
+  it('goes no deeper than level 6', async () => {
+    const note = await draw('###### Fundo\n\n![[Norma 4.2]]\n', notebook({ 'Norma 4.2': NORMA }));
+    await settle();
+    expect(levels(note.container)).toEqual(['h6 Norma 4.2', 'h6 Exceções', 'h6 Vigência']);
+    note.unmount();
+  });
+
+  it('changes no heading of the note itself', async () => {
+    const note = await draw('# Manual\n\n## Perguntas\n\n![[Norma 4.2#Exceções]]\n', notebook({ 'Norma 4.2': NORMA }));
+    await settle();
+    const own = [...note.container.querySelectorAll(':scope > .markdown > .markdown :is(h1, h2)')].map((heading) => heading.tagName.toLowerCase());
+    expect(own).toEqual(['h1', 'h2']);
     note.unmount();
   });
 });

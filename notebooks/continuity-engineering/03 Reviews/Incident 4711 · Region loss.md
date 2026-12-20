@@ -31,6 +31,8 @@ Its `name:` is `Incident #4711`, and a name carrying `#`, `[`, `]` or `|` — th
 | Failover started | 6 | [[Failing over the payments database]] |
 | Writes accepted again | 21 | Over the [[Recovery Time Objective]] of 15 |
 
+Every exercise and incident is drawn against its objectives on [[dashboard:Recovery objectives|the recovery dashboard]]: a dashboard of the notebook, which a link reaches once no note carries the name, and which is no edge of the graph.
+
 ## What went wrong
 
 The runbook assumed the replica was current, and it was 90 seconds behind — inside the [[Recovery Point Objective]] and outside what the runbook said. The step now reads the lag before it promotes, instead of after.

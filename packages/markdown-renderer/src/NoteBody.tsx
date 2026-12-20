@@ -15,7 +15,9 @@ import { taskBoxes } from './tasklist.js';
 import { justifies } from './note-style.js';
 import { rootStyle } from './theme.js';
 import { Transclusion } from './Transclusion.js';
-import { splitEmbeds } from './embeds.js';
+import { splitEmbeds, EMBED_LIMIT } from './embeds.js';
+import { embedsDashboard } from './dashboard.js';
+import { embeddedLevel } from './heading-level.js';
 import { appendixId, planAppendices } from './appendices.js';
 import { findStyleBlocks, rangesFor, styleAt, blockAttributes, type StyleRange } from './style-block.js';
 import type { StyleNumbering } from './note-style.js';
@@ -216,7 +218,7 @@ function NoteView({
   // and so reach across runs: their fences and options leave the text, every line kept, and each
   // run is told which of its lines a block holds.
   const styled = useMemo(() => findStyleBlocks(body), [body]);
-  const segments = splitEmbeds(styled.text, file).map((segment) =>
+  const segments = splitEmbeds(styled.text, file, EMBED_LIMIT, embedsDashboard(resolved)).map((segment) =>
     segment.kind === 'text'
       ? {
           ...segment,
@@ -394,7 +396,10 @@ function NoteView({
         {placed('start')}
         {segments.map((segment, index) => {
           if (!('rendered' in segment)) {
-            const embed = <Transclusion key={index} target={segment.target} anchor={segment.anchor} source={segment.source} />;
+            // Its headings go below the last heading of the note before it, or below the title (§7.3, #199).
+            const runsBefore = segments.slice(0, index).filter((each) => 'rendered' in each).length;
+            const above = outline.headings.filter((heading) => heading.run < runsBefore).at(-1)?.level ?? 0;
+            const embed = <Transclusion key={index} target={segment.target} anchor={segment.anchor} source={segment.source} level={embeddedLevel(above)} />;
             // An embed a style block holds is drawn in that block's style.
             const style = lined ? styleAt(styled.blocks, startLines[index]!) : {};
             if (Object.keys(style).length === 0) return embed;

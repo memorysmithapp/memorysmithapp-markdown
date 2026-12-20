@@ -77,9 +77,11 @@ export interface ThemeProperties {
   readonly iconInfo?: string;
   readonly iconSummary?: string;
   readonly iconTip?: string;
+  readonly iconImportant?: string;
   readonly iconSuccess?: string;
   readonly iconQuestion?: string;
   readonly iconWarning?: string;
+  readonly iconCaution?: string;
   readonly iconFailure?: string;
   readonly iconDanger?: string;
   readonly iconExample?: string;
@@ -167,8 +169,8 @@ export const THEME_PROPERTIES = Object.keys({
   tokenKeyword: 1, tokenString: 1, tokenNumber: 1, tokenComment: 1, tokenPunctuation: 1,
   calloutInfo: 1, calloutIdea: 1, calloutDone: 1, calloutWarn: 1, calloutStop: 1, calloutAside: 1, calloutQuote: 1,
   calloutTitleLinkDecoration: 1, calloutTitleLinkOffset: 1,
-  iconNote: 1, iconInfo: 1, iconSummary: 1, iconTip: 1, iconSuccess: 1, iconQuestion: 1, iconWarning: 1,
-  iconFailure: 1, iconDanger: 1, iconExample: 1, iconQuote: 1, iconChevron: 1,
+  iconNote: 1, iconInfo: 1, iconSummary: 1, iconTip: 1, iconImportant: 1, iconSuccess: 1, iconQuestion: 1, iconWarning: 1,
+  iconCaution: 1, iconFailure: 1, iconDanger: 1, iconExample: 1, iconQuote: 1, iconChevron: 1,
   fontSans: 1, fontDisplay: 1, fontMono: 1, fontSerif: 1, fontHeading: 1,
   radius: 1, radiusLarge: 1,
   fontSize: 1, lineHeight: 1, lineHeightTight: 1, rootLineHeight: 1, paragraphSpacing: 1, headingSpacing: 1,

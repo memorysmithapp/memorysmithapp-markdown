@@ -193,8 +193,9 @@ describe('the contents drawn', () => {
     const embed = mounted.container.querySelector('.embed')!;
     expect(embed.querySelector('nav.contents')).toBeNull();
     expect(embed.querySelector('pre')).toBeNull();
-    expect(embed.querySelector('h1')?.getAttribute('data-heading')).toBe('abertura');
-    expect(embed.querySelector('h1')?.hasAttribute('id')).toBe(false);
+    // One level below the note's own level-1 heading (§7.3, #199).
+    expect(embed.querySelector('h2')?.getAttribute('data-heading')).toBe('abertura');
+    expect(embed.querySelector('h2')?.hasAttribute('id')).toBe(false);
     expect(mounted.container.querySelector('h1[data-heading]')?.id).toBe('user-content-abertura');
   });
 

@@ -72,6 +72,11 @@ export function documents(markdowns: readonly string[], files: readonly string[]
  */
 export function conformanceHost(markdown: string, notebook: ConformanceNotebook): NoteHost {
   const notes = [...(notebook.includesInput ? [markdown] : []), ...(notebook.notes ?? [])];
-  const host = documents(notes, notebook.attachments ?? []);
+  const documented = documents(notes, notebook.attachments ?? []);
+  // The dashboards it keeps, compared after NFC with case folded (§5.10); none said, none known.
+  const dashboards = notebook.dashboards?.map((name) => name.normalize('NFC').toLowerCase());
+  const host = dashboards
+    ? { ...documented, dashboardAddress: (name: string) => (dashboards.includes(name.normalize('NFC').toLowerCase()) ? `/dashboards/${encodeURIComponent(name)}` : null) }
+    : documented;
   return notebook.includesInput ? { ...host, noteAddress: host.notes[0]!.address } : host;
 }

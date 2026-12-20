@@ -70,8 +70,10 @@ export {
 } from './properties-block.js';
 export {
   runTableQuery,
+  type DrawnColumn,
   type TableColumn,
   type TableColumnKind,
+  type TableFormat,
   type TablePage,
   type TableRequest,
   type TableRow,

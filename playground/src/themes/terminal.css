@@ -20,10 +20,13 @@
   font-weight: 600;
 }
 .markdown-theme-terminal .term-callout[data-kind='warning'] header,
-.markdown-theme-terminal .term-callout[data-kind='caution'] header,
 .markdown-theme-terminal .term-callout[data-kind='question'] header {
   background: #e3b341;
 }
+.markdown-theme-terminal .term-callout[data-kind='important'] header {
+  background: #d2a8ff;
+}
+.markdown-theme-terminal .term-callout[data-kind='caution'] header,
 .markdown-theme-terminal .term-callout[data-kind='danger'] header,
 .markdown-theme-terminal .term-callout[data-kind='failure'] header,
 .markdown-theme-terminal .term-callout[data-kind='error'] header,
