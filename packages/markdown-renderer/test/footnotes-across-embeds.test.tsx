@@ -139,3 +139,92 @@ describe('a note the plan leaves alone', () => {
     expect(out).toContain('[^q]');
   });
 });
+
+/**
+ * An embedded part of a note carries the footnotes it cites (§7.12, #202): the
+ * note defines them where it likes, at its end most often, and the cut used to
+ * leave them behind, so the reference reached the page as its characters.
+ */
+describe('a footnote cited by an embedded part of its note', () => {
+  const MANUAL = [
+    '# Abertura',
+    '',
+    'Nada a citar.',
+    '',
+    '# Regra',
+    '',
+    'A regra vale[^Fonte], como se lê em `[^codigo]`.',
+    '',
+    'Um bloco que cita[^a]. ^bloco',
+    '',
+    '```',
+    '[^falsa]: Dentro de uma cerca.',
+    '```',
+    '',
+    'E uma que não existe[^falsa].',
+    '',
+    '# Fim',
+    '',
+    'Fora do trecho[^fora].',
+    '',
+    '[^fonte]: O livro da casta.',
+    '    Continua na linha de baixo.',
+    '',
+    '[^a]: Ver também[^b].',
+    '',
+    '[^b]: A segunda, citada pela primeira.',
+    '',
+    '[^codigo]: Citada só dentro de código.',
+    '',
+    '[^fora]: Citada só fora do trecho.',
+  ].join('\n');
+  const HOST_MANUAL = notebook({ Manual: MANUAL });
+
+  const embedded = async (markdown: string) => {
+    const note = await draw(markdown, HOST_MANUAL);
+    await settle();
+    const embed = note.container.querySelector('figure.embed')!;
+    return { note, embed };
+  };
+
+  it('draws a footnote an embedded section cites and its note defines at its end', async () => {
+    const { note, embed } = await embedded('Antes.\n\n![[Manual#Regra]]');
+    expect(embed.textContent).not.toContain('[^Fonte]');
+    const ref = embed.querySelector<HTMLAnchorElement>('a[data-footnote-ref]');
+    expect(ref?.textContent).toBe('1');
+    const section = embed.querySelector('section[data-footnotes]');
+    expect(section?.textContent).toContain('O livro da casta.');
+    // Its continuation line comes with it.
+    expect(section?.textContent).toContain('Continua na linha de baixo.');
+    // A definition it does not cite stays behind, and one inside a reference in code too.
+    expect(section?.textContent).not.toContain('Citada só fora do trecho.');
+    expect(section?.textContent).not.toContain('Citada só dentro de código.');
+    expect(embed.textContent).toContain('[^codigo]');
+    // A definition inside a fence is not one, so its reference stays text.
+    expect(embed.textContent).toContain('[^falsa]');
+    note.unmount();
+  });
+
+  it('draws a footnote an embedded block cites, and the one its definition cites in turn', async () => {
+    const { note, embed } = await embedded('![[Manual#^bloco]]');
+    expect(embed.textContent).not.toContain('[^a]');
+    const section = embed.querySelector('section[data-footnotes]');
+    expect([...(section?.querySelectorAll('ol > li') ?? [])].map((li) => li.id)).toEqual([
+      'user-content-fn-a',
+      'user-content-fn-b',
+    ]);
+    expect(section?.textContent).toContain('A segunda, citada pela primeira.');
+    expect(section?.textContent).not.toContain('O livro da casta.');
+    note.unmount();
+  });
+
+  it('keeps a definition the embedded section writes itself over the note\'s', async () => {
+    const host = notebook({ Nota: '# Parte\n\nCita[^x].\n\n[^x]: A da parte.\n\n# Outra\n\n[^X]: A de fora.' });
+    const note = await draw('![[Nota#Parte]]', host);
+    await settle();
+    const section = note.container.querySelector('figure.embed section[data-footnotes]');
+    expect(section?.textContent).toContain('A da parte.');
+    expect(section?.textContent).not.toContain('A de fora.');
+    note.unmount();
+  });
+});
